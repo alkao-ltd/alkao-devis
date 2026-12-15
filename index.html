@@ -1,1 +1,242 @@
-bonjour 
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ALKAO STAFF PRO - Devis</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Arial, sans-serif; background: #f2f4f8; color: #1b2330; }
+  .hidden { display: none; }
+  header { background: #12305c; color: #fff; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; }
+  main { padding: 16px; max-width: 700px; margin: 0 auto; }
+  .box { max-width: 380px; margin: 60px auto; background: #fff; padding: 24px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,.1); }
+  h1 { font-size: 22px; margin: 0 0 6px; color: #12305c; }
+  h2 { font-size: 20px; color: #12305c; }
+  h3 { font-size: 17px; margin: 0 0 4px; color: #12305c; }
+  section { background: #fff; border-radius: 12px; padding: 16px; margin-bottom: 16px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+  label { display: block; font-size: 13px; color: #55607a; margin: 10px 0 4px; }
+  input { width: 100%; padding: 10px; font-size: 16px; border: 1px solid #c3cad8; border-radius: 8px; background: #fff; }
+  button { padding: 12px 16px; font-size: 16px; border: 0; border-radius: 8px; background: #12305c; color: #fff; width: 100%; margin-top: 12px; }
+  button.small { width: auto; margin: 0; padding: 8px 12px; font-size: 14px; background: #3d5a8c; }
+  button.add { background: #2e7d5b; }
+  button.del { background: #b3261e; width: 100%; margin-top: 6px; padding: 8px; font-size: 14px; }
+  .item { border-top: 1px solid #e2e6ee; padding: 10px 0; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  .hint { font-size: 13px; color: #55607a; margin-bottom: 6px; }
+  .total { font-weight: bold; color: #12305c; margin: 10px 0 0; }
+  .err { color: #b3261e; }
+  .ok { color: #2e7d5b; font-weight: bold; }
+</style>
+</head>
+<body>
+
+<div id="login" class="box hidden">
+  <h1>ALKAO STAFF PRO</h1>
+  <p>Connexion</p>
+  <input id="email" type="email" placeholder="Adresse e-mail" autocomplete="username">
+  <label></label>
+  <input id="pass" type="password" placeholder="Mot de passe" autocomplete="current-password">
+  <button id="btnLogin">Se connecter</button>
+  <p id="loginMsg" class="err"></p>
+</div>
+
+<div id="app" class="hidden">
+  <header>
+    <b>ALKAO STAFF PRO</b>
+    <button id="btnOut" class="small">Déconnexion</button>
+  </header>
+  <main>
+    <h2>Paramètres</h2>
+    <section id="entreprise"></section>
+    <section id="mats"></section>
+    <button id="btnSave">Enregistrer</button>
+    <p id="saveMsg"></p>
+  </main>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBVdky188EtSkEBRi3roO8x2fbJ2ti9YNA",
+  authDomain: "alkao-devis.firebaseapp.com",
+  projectId: "alkao-devis",
+  storageBucket: "alkao-devis.firebasestorage.app",
+  messagingSenderId: "746964783011",
+  appId: "1:746964783011:web:601254370d0729ca525416"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const $ = (id) => document.getElementById(id);
+
+const DEFAUT = {
+  entreprise: { nom: "ALKAO STAFF PRO", tel: "+228 92 69 41 21", adresse: "Attiégou, Lomé", momo: "", acompte: 50, validite: 15 },
+  prestations: {
+    staff: {
+      titre: "Staff plafond", unite: "m²",
+      materiaux: [
+        { nom: "Plâtre", unite: "sac", qte: 0.4, prix: 0 },
+        { nom: "Fibre", unite: "kg", qte: 0.8, prix: 0 },
+        { nom: "Pointes d'acier", unite: "paquet", qte: 0.2, prix: 0 },
+        { nom: "Clou", unite: "kg", qte: 0.1, prix: 0 },
+        { nom: "Graisse", unite: "FCFA", qte: 200, prix: 1 }
+      ]
+    },
+    corniche: {
+      titre: "Corniche", unite: "m linéaire",
+      materiaux: [
+        { nom: "Plâtre", unite: "sac", qte: 0.15, prix: 0 },
+        { nom: "Fibre", unite: "kg", qte: 0.5, prix: 0 },
+        { nom: "Pointes d'acier", unite: "paquet", qte: 0.1, prix: 0 },
+        { nom: "Clou", unite: "kg", qte: 0.05, prix: 0 },
+        { nom: "Graisse", unite: "FCFA", qte: 100, prix: 1 }
+      ]
+    },
+    rosace: { titre: "Rosace", unite: "unité", prixAchat: 5000 }
+  }
+};
+
+let data = JSON.parse(JSON.stringify(DEFAUT));
+
+function num(v) { const n = parseFloat(String(v).replace(",", ".")); return isNaN(n) ? 0 : n; }
+function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+function money(n) { return Math.round(n).toLocaleString("fr-FR") + " FCFA"; }
+
+function renderEntreprise() {
+  const e = data.entreprise;
+  $("entreprise").innerHTML =
+    '<h3>Mon entreprise</h3>' +
+    '<label>Nom</label><input data-e="nom" value="' + esc(e.nom) + '">' +
+    '<label>Téléphone</label><input data-e="tel" value="' + esc(e.tel) + '">' +
+    '<label>Adresse</label><input data-e="adresse" value="' + esc(e.adresse) + '">' +
+    '<label>Numéro Mobile Money (paiement)</label><input data-e="momo" inputmode="tel" value="' + esc(e.momo) + '">' +
+    '<label>Acompte (%)</label><input data-e="acompte" inputmode="decimal" value="' + esc(e.acompte) + '">' +
+    '<label>Validité du devis (jours)</label><input data-e="validite" inputmode="decimal" value="' + esc(e.validite) + '">';
+}
+
+function renderMats() {
+  let h = "";
+  ["staff", "corniche"].forEach(function (p) {
+    const pr = data.prestations[p];
+    h += '<h3>' + esc(pr.titre) + ' : matériaux pour 1 ' + esc(pr.unite) + '</h3>';
+    h += '<div class="hint">Écris la quantité utilisée pour 1 ' + esc(pr.unite) + ' et le prix d\'une unité du matériau.</div>';
+    pr.materiaux.forEach(function (m, i) {
+      h += '<div class="item">' +
+        '<label>Matériau</label><input data-p="' + p + '" data-i="' + i + '" data-k="nom" value="' + esc(m.nom) + '">' +
+        '<div class="grid3">' +
+        '<div><label>Unité</label><input data-p="' + p + '" data-i="' + i + '" data-k="unite" value="' + esc(m.unite) + '"></div>' +
+        '<div><label>Quantité</label><input inputmode="decimal" data-p="' + p + '" data-i="' + i + '" data-k="qte" value="' + esc(m.qte) + '"></div>' +
+        '<div><label>Prix (FCFA)</label><input inputmode="decimal" data-p="' + p + '" data-i="' + i + '" data-k="prix" value="' + esc(m.prix) + '"></div>' +
+        '</div>' +
+        '<button class="del" data-del="' + p + '" data-i="' + i + '">Supprimer ce matériau</button>' +
+        '</div>';
+    });
+    h += '<button class="add" data-add="' + p + '">+ Ajouter un matériau</button>';
+    h += '<p class="total" id="tot-' + p + '"></p><hr>';
+  });
+  const r = data.prestations.rosace;
+  h += '<h3>Rosace</h3><label>Prix d\'achat d\'une rosace (FCFA)</label>' +
+       '<input inputmode="decimal" data-p="rosace" data-k="prixAchat" value="' + esc(r.prixAchat) + '">';
+  $("mats").innerHTML = h;
+  updateTotals();
+}
+
+function updateTotals() {
+  ["staff", "corniche"].forEach(function (p) {
+    const pr = data.prestations[p];
+    let t = 0;
+    pr.materiaux.forEach(function (m) { t += m.qte * m.prix; });
+    const el = $("tot-" + p);
+    if (el) el.textContent = "Coût des matériaux pour 1 " + pr.unite + " : " + money(t);
+  });
+}
+
+document.addEventListener("input", function (ev) {
+  const t = ev.target;
+  if (t.dataset.e) {
+    const k = t.dataset.e;
+    data.entreprise[k] = (k === "acompte" || k === "validite") ? num(t.value) : t.value;
+  } else if (t.dataset.p) {
+    if (t.dataset.k === "prixAchat") {
+      data.prestations.rosace.prixAchat = num(t.value);
+    } else {
+      const m = data.prestations[t.dataset.p].materiaux[Number(t.dataset.i)];
+      const k = t.dataset.k;
+      m[k] = (k === "qte" || k === "prix") ? num(t.value) : t.value;
+      updateTotals();
+    }
+  }
+});
+
+document.addEventListener("click", function (ev) {
+  const t = ev.target;
+  if (t.dataset.add) {
+    data.prestations[t.dataset.add].materiaux.push({ nom: "", unite: "", qte: 0, prix: 0 });
+    renderMats();
+  } else if (t.dataset.del) {
+    data.prestations[t.dataset.del].materiaux.splice(Number(t.dataset.i), 1);
+    renderMats();
+  }
+});
+
+$("btnSave").onclick = async function () {
+  const msg = $("saveMsg");
+  msg.className = "";
+  msg.textContent = "Enregistrement...";
+  try {
+    await setDoc(doc(db, "settings", "main"), data);
+    msg.className = "ok";
+    msg.textContent = "Enregistré ✔";
+  } catch (e) {
+    msg.className = "err";
+    msg.textContent = "Erreur : " + (e.code || e.message);
+  }
+};
+
+$("btnLogin").onclick = async function () {
+  $("loginMsg").textContent = "";
+  try {
+    await signInWithEmailAndPassword(auth, $("email").value.trim(), $("pass").value);
+  } catch (e) {
+    $("loginMsg").textContent = "E-mail ou mot de passe incorrect.";
+  }
+};
+
+$("btnOut").onclick = function () { signOut(auth); };
+
+async function charger() {
+  try {
+    const s = await getDoc(doc(db, "settings", "main"));
+    if (s.exists()) {
+      const d = s.data();
+      data = {
+        entreprise: Object.assign({}, DEFAUT.entreprise, d.entreprise || {}),
+        prestations: d.prestations || DEFAUT.prestations
+      };
+    }
+  } catch (e) {
+    $("saveMsg").className = "err";
+    $("saveMsg").textContent = "Lecture impossible : " + (e.code || e.message);
+  }
+  renderEntreprise();
+  renderMats();
+}
+
+onAuthStateChanged(auth, function (user) {
+  if (user) {
+    $("login").classList.add("hidden");
+    $("app").classList.remove("hidden");
+    charger();
+  } else {
+    $("app").classList.add("hidden");
+    $("login").classList.remove("hidden");
+  }
+});
+</script>
+</body>
+    </html>
