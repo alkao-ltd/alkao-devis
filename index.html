@@ -32,7 +32,8 @@
   .hint { font-size: 13px; color: #55607a; margin-bottom: 6px; }
   .lt { font-weight: bold; color: #12305c; margin-top: 6px; }
   .ligne-tot { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #eef0f5; }
-  .grand { font-size: 18px; font-weight: bold; color: #12305c; }
+  .sous { font-weight: bold; background: #eef3fb; padding: 8px 6px; }
+  .grand { font-size: 18px; font-weight: bold; color: #12305c; background: #e2ecfa; padding: 10px 6px; }
   .err { color: #b3261e; }
   .ok { color: #2e7d5b; font-weight: bold; }
   .devisItem { cursor: pointer; }
@@ -131,9 +132,10 @@ function calc() {
   let mat = 0, mo = 0;
   devis.lignes.forEach(function (l) { mat += l.qte * l.pu; });
   devis.mo.forEach(function (l) { mo += l.qte * l.pu; });
-  const total = mat + mo + devis.transport - devis.remise;
+  const totalMat = mat + devis.transport;
+  const total = totalMat + mo - devis.remise;
   const acompte = total * reglages.acompte / 100;
-  return { mat: mat, mo: mo, total: total, acompte: acompte, reste: total - acompte };
+  return { mat: mat, mo: mo, totalMat: totalMat, total: total, acompte: acompte, reste: total - acompte };
 }
 
 function lignesHTML(arr, cle, ltPrefix) {
@@ -195,7 +197,7 @@ function renderDevis() {
 
   h += "<section><h3>Transport et remise</h3>" +
     '<label>Transport (FCFA)</label><input inputmode="decimal" data-f="transport" value="' + esc(val(d.transport)) + '">' +
-    '<label>Remise (FCFA)</label><input inputmode="decimal" data-f="remise" value="' + esc(val(d.remise)) + '">' +
+    '<label>Remise (FCFA), retirée du total global</label><input inputmode="decimal" data-f="remise" value="' + esc(val(d.remise)) + '">' +
     "</section>";
 
   h += "<section><h3>Conditions</h3>" +
@@ -223,10 +225,11 @@ function updateTotals() {
   const c = calc();
   el.innerHTML =
     '<div class="ligne-tot"><span>Matériaux</span><span>' + money(c.mat) + "</span></div>" +
-    '<div class="ligne-tot"><span>Main-d\'œuvre</span><span>' + money(c.mo) + "</span></div>" +
     '<div class="ligne-tot"><span>Transport</span><span>' + money(devis.transport) + "</span></div>" +
+    '<div class="ligne-tot sous"><span>TOTAL DES MATÉRIAUX</span><span>' + money(c.totalMat) + "</span></div>" +
+    '<div class="ligne-tot"><span>Main-d\'œuvre</span><span>' + money(c.mo) + "</span></div>" +
     '<div class="ligne-tot"><span>Remise</span><span>- ' + money(devis.remise) + "</span></div>" +
-    '<div class="ligne-tot grand"><span>TOTAL</span><span>' + money(c.total) + "</span></div>" +
+    '<div class="ligne-tot grand"><span>TOTAL GLOBAL</span><span>' + money(c.total) + "</span></div>" +
     '<div class="ligne-tot"><span>Acompte (' + reglages.acompte + " %)</span><span>" + money(c.acompte) + "</span></div>" +
     '<div class="ligne-tot"><span>Reste à payer</span><span>' + money(c.reste) + "</span></div>" +
     '<p class="hint">Devis valable ' + reglages.validite + " jours.</p>";
@@ -273,6 +276,8 @@ async function sauverDevis() {
       devis.creeLe = now;
     }
     devis.modifieLe = now;
+    devis.totalMateriaux = c.totalMat;
+    devis.totalMainOeuvre = c.mo;
     devis.total = c.total;
     devis.acompte = c.acompte;
     await setDoc(ref, devis);
@@ -437,4 +442,4 @@ onAuthStateChanged(auth, function (user) {
 });
 </script>
 </body>
-                                      </html>
+ </html>
