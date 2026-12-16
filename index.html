@@ -9,6 +9,9 @@
   body { margin: 0; font-family: Arial, sans-serif; background: #f2f4f8; color: #1b2330; }
   .hidden { display: none; }
   header { background: #12305c; color: #fff; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; }
+  nav { display: flex; gap: 6px; padding: 8px 12px; background: #fff; border-bottom: 1px solid #dde2ec; }
+  nav button { flex: 1; margin: 0; padding: 10px 4px; font-size: 14px; background: #e6ebf4; color: #12305c; }
+  nav button.actif { background: #12305c; color: #fff; }
   main { padding: 16px; max-width: 700px; margin: 0 auto; }
   .box { max-width: 380px; margin: 60px auto; background: #fff; padding: 24px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,.1); }
   h1 { font-size: 22px; margin: 0 0 6px; color: #12305c; }
@@ -16,17 +19,23 @@
   h3 { font-size: 17px; margin: 0 0 4px; color: #12305c; }
   section { background: #fff; border-radius: 12px; padding: 16px; margin-bottom: 16px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
   label { display: block; font-size: 13px; color: #55607a; margin: 10px 0 4px; }
-  input { width: 100%; padding: 10px; font-size: 16px; border: 1px solid #c3cad8; border-radius: 8px; background: #fff; }
+  input, select, textarea { width: 100%; padding: 10px; font-size: 16px; border: 1px solid #c3cad8; border-radius: 8px; background: #fff; font-family: Arial, sans-serif; }
   button { padding: 12px 16px; font-size: 16px; border: 0; border-radius: 8px; background: #12305c; color: #fff; width: 100%; margin-top: 12px; }
   button.small { width: auto; margin: 0; padding: 8px 12px; font-size: 14px; background: #3d5a8c; }
   button.add { background: #2e7d5b; }
-  button.del { background: #b3261e; width: 100%; margin-top: 6px; padding: 8px; font-size: 14px; }
+  button.del { background: #b3261e; margin-top: 6px; padding: 8px; font-size: 14px; }
+  button.preset { width: auto; display: inline-block; margin: 4px 4px 0 0; padding: 8px 10px; font-size: 14px; background: #2e7d5b; }
+  button.calc { background: #c77d0a; }
   .item { border-top: 1px solid #e2e6ee; padding: 10px 0; }
   .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .hint { font-size: 13px; color: #55607a; margin-bottom: 6px; }
-  .total { font-weight: bold; color: #12305c; margin: 10px 0 0; }
+  .lt { font-weight: bold; color: #12305c; margin-top: 6px; }
+  .ligne-tot { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #eef0f5; }
+  .grand { font-size: 18px; font-weight: bold; color: #12305c; }
   .err { color: #b3261e; }
   .ok { color: #2e7d5b; font-weight: bold; }
+  .devisItem { cursor: pointer; }
 </style>
 </head>
 <body>
@@ -46,19 +55,22 @@
     <b>ALKAO STAFF PRO</b>
     <button id="btnOut" class="small">Déconnexion</button>
   </header>
+  <nav>
+    <button data-nav="devis">Devis</button>
+    <button data-nav="liste">Mes devis</button>
+    <button data-nav="param">Paramètres</button>
+  </nav>
   <main>
-    <h2>Paramètres</h2>
-    <section id="entreprise"></section>
-    <section id="mats"></section>
-    <button id="btnSave">Enregistrer</button>
-    <p id="saveMsg"></p>
+    <div id="pgDevis"></div>
+    <div id="pgListe" class="hidden"></div>
+    <div id="pgParam" class="hidden"></div>
   </main>
 </div>
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, doc, getDoc, setDoc, collection, getDocs, query, orderBy } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyBVdky188EtSkEBRi3roO8x2fbJ2ti9YNA",
@@ -72,131 +84,280 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
-const $ = (id) => document.getElementById(id);
+const $ = function (id) { return document.getElementById(id); };
 
-const DEFAUT = {
-  entreprise: { nom: "ALKAO STAFF PRO", tel: "+228 92 69 41 21", adresse: "Attiégou, Lomé", momo: "", acompte: 50, validite: 15 },
-  prestations: {
-    staff: {
-      titre: "Staff plafond", unite: "m²",
-      materiaux: [
-        { nom: "Plâtre", unite: "sac", qte: 0.4, prix: 0 },
-        { nom: "Fibre", unite: "kg", qte: 0.8, prix: 0 },
-        { nom: "Pointes d'acier", unite: "paquet", qte: 0.2, prix: 0 },
-        { nom: "Clou", unite: "kg", qte: 0.1, prix: 0 },
-        { nom: "Graisse", unite: "FCFA", qte: 200, prix: 1 }
-      ]
-    },
-    corniche: {
-      titre: "Corniche", unite: "m linéaire",
-      materiaux: [
-        { nom: "Plâtre", unite: "sac", qte: 0.15, prix: 0 },
-        { nom: "Fibre", unite: "kg", qte: 0.5, prix: 0 },
-        { nom: "Pointes d'acier", unite: "paquet", qte: 0.1, prix: 0 },
-        { nom: "Clou", unite: "kg", qte: 0.05, prix: 0 },
-        { nom: "Graisse", unite: "FCFA", qte: 100, prix: 1 }
-      ]
-    },
-    rosace: { titre: "Rosace", unite: "unité", prixAchat: 5000 }
-  }
+const RATIOS = {
+  m2: { "Plâtre": 0.4, "Fibre": 0.8, "Pointes d'acier": 0.2, "Clou": 0.1, "Graisse": 200 },
+  ml: { "Plâtre": 0.15, "Fibre": 0.5, "Pointes d'acier": 0.1, "Clou": 0.05, "Graisse": 100 }
 };
+const UNITES = { "Plâtre": "sac", "Fibre": "kg", "Pointes d'acier": "paquet", "Clou": "kg", "Graisse": "FCFA", "Rosace": "unité", "Peinture": "seau" };
+const PRESETS = ["Plâtre", "Fibre", "Pointes d'acier", "Clou", "Graisse", "Rosace", "Peinture"];
+const NUM = ["surfaceStaff", "corniche", "rosaces", "mainOeuvre", "transport", "remise"];
 
-let data = JSON.parse(JSON.stringify(DEFAUT));
+let reglages = { nom: "ALKAO STAFF PRO", tel: "+228 92 69 41 21", adresse: "Attiégou, Lomé", momo: "", acompte: 50, validite: 15 };
+
+function nouveauDevis() {
+  return {
+    id: null, numero: "",
+    client: { nom: "", tel: "", adresse: "" },
+    support: "Plafond en ciment",
+    surfaceStaff: 0, corniche: 0, rosaces: 0,
+    lignes: [],
+    mainOeuvre: 0, transport: 0, remise: 0,
+    duree: "", notes: ""
+  };
+}
+let devis = nouveauDevis();
 
 function num(v) { const n = parseFloat(String(v).replace(",", ".")); return isNaN(n) ? 0 : n; }
-function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+function esc(s) { return String(s === undefined || s === null ? "" : s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
 function money(n) { return Math.round(n).toLocaleString("fr-FR") + " FCFA"; }
+function val(n) { return n ? n : ""; }
 
-function renderEntreprise() {
-  const e = data.entreprise;
-  $("entreprise").innerHTML =
-    '<h3>Mon entreprise</h3>' +
-    '<label>Nom</label><input data-e="nom" value="' + esc(e.nom) + '">' +
-    '<label>Téléphone</label><input data-e="tel" value="' + esc(e.tel) + '">' +
-    '<label>Adresse</label><input data-e="adresse" value="' + esc(e.adresse) + '">' +
-    '<label>Numéro Mobile Money (paiement)</label><input data-e="momo" inputmode="tel" value="' + esc(e.momo) + '">' +
-    '<label>Acompte (%)</label><input data-e="acompte" inputmode="decimal" value="' + esc(e.acompte) + '">' +
-    '<label>Validité du devis (jours)</label><input data-e="validite" inputmode="decimal" value="' + esc(e.validite) + '">';
+function ligne(nom) {
+  return { nom: nom, unite: UNITES[nom] || "", qte: 0, pu: nom === "Graisse" ? 1 : (nom === "Rosace" ? 5000 : 0) };
 }
 
-function renderMats() {
+function calc() {
+  let mat = 0;
+  devis.lignes.forEach(function (l) { mat += l.qte * l.pu; });
+  const total = mat + devis.mainOeuvre + devis.transport - devis.remise;
+  const acompte = total * reglages.acompte / 100;
+  return { mat: mat, total: total, acompte: acompte, reste: total - acompte };
+}
+
+function renderDevis() {
+  const d = devis;
   let h = "";
-  ["staff", "corniche"].forEach(function (p) {
-    const pr = data.prestations[p];
-    h += '<h3>' + esc(pr.titre) + ' : matériaux pour 1 ' + esc(pr.unite) + '</h3>';
-    h += '<div class="hint">Écris la quantité utilisée pour 1 ' + esc(pr.unite) + ' et le prix d\'une unité du matériau.</div>';
-    pr.materiaux.forEach(function (m, i) {
-      h += '<div class="item">' +
-        '<label>Matériau</label><input data-p="' + p + '" data-i="' + i + '" data-k="nom" value="' + esc(m.nom) + '">' +
-        '<div class="grid3">' +
-        '<div><label>Unité</label><input data-p="' + p + '" data-i="' + i + '" data-k="unite" value="' + esc(m.unite) + '"></div>' +
-        '<div><label>Quantité</label><input inputmode="decimal" data-p="' + p + '" data-i="' + i + '" data-k="qte" value="' + esc(m.qte) + '"></div>' +
-        '<div><label>Prix (FCFA)</label><input inputmode="decimal" data-p="' + p + '" data-i="' + i + '" data-k="prix" value="' + esc(m.prix) + '"></div>' +
-        '</div>' +
-        '<button class="del" data-del="' + p + '" data-i="' + i + '">Supprimer ce matériau</button>' +
-        '</div>';
-    });
-    h += '<button class="add" data-add="' + p + '">+ Ajouter un matériau</button>';
-    h += '<p class="total" id="tot-' + p + '"></p><hr>';
+  h += "<h2>" + (d.numero ? "Devis " + esc(d.numero) : "Nouveau devis") + "</h2>";
+  h += '<button class="small" data-new="1">Recommencer un devis vide</button>';
+
+  h += "<section><h3>Client</h3>" +
+    '<label>Nom du client</label><input data-c="nom" value="' + esc(d.client.nom) + '">' +
+    '<label>Téléphone du client</label><input data-c="tel" inputmode="tel" value="' + esc(d.client.tel) + '">' +
+    '<label>Adresse du chantier</label><input data-c="adresse" value="' + esc(d.client.adresse) + '">' +
+    "</section>";
+
+  h += "<section><h3>Chantier</h3>" +
+    '<label>Support</label><select data-f="support">' +
+    ["Plafond en ciment", "Toiture en bois", "Autre"].map(function (s) {
+      return '<option' + (d.support === s ? " selected" : "") + ">" + s + "</option>";
+    }).join("") + "</select>" +
+    '<p class="hint">Mesures (facultatif) : pour que le site te propose les quantités de matériaux. Tu pourras les corriger.</p>' +
+    '<div class="grid3">' +
+    '<div><label>Staff (m²)</label><input inputmode="decimal" data-f="surfaceStaff" value="' + esc(val(d.surfaceStaff)) + '"></div>' +
+    '<div><label>Corniche (m)</label><input inputmode="decimal" data-f="corniche" value="' + esc(val(d.corniche)) + '"></div>' +
+    '<div><label>Rosaces</label><input inputmode="decimal" data-f="rosaces" value="' + esc(val(d.rosaces)) + '"></div>' +
+    "</div>" +
+    '<button class="calc" data-calc="1">Proposer les quantités</button>' +
+    "</section>";
+
+  h += "<section><h3>Matériaux</h3>" +
+    '<div class="hint">Quantité = pour tout le chantier. Prix = prix d\'une unité (un sac, un kg...).</div>';
+  PRESETS.forEach(function (p) { h += '<button class="preset" data-preset="' + esc(p) + '">+ ' + esc(p) + "</button>"; });
+  d.lignes.forEach(function (l, i) {
+    h += '<div class="item">' +
+      '<label>Matériau</label><input data-i="' + i + '" data-k="nom" value="' + esc(l.nom) + '">' +
+      '<div class="grid3">' +
+      '<div><label>Unité</label><input data-i="' + i + '" data-k="unite" value="' + esc(l.unite) + '"></div>' +
+      '<div><label>Quantité</label><input inputmode="decimal" data-i="' + i + '" data-k="qte" value="' + esc(val(l.qte)) + '" placeholder="0"></div>' +
+      '<div><label>Prix unitaire</label><input inputmode="decimal" data-i="' + i + '" data-k="pu" value="' + esc(val(l.pu)) + '" placeholder="0"></div>' +
+      "</div>" +
+      '<div class="lt" id="lt-' + i + '"></div>' +
+      '<button class="del" data-del="' + i + '">Supprimer cette ligne</button>' +
+      "</div>";
   });
-  const r = data.prestations.rosace;
-  h += '<h3>Rosace</h3><label>Prix d\'achat d\'une rosace (FCFA)</label>' +
-       '<input inputmode="decimal" data-p="rosace" data-k="prixAchat" value="' + esc(r.prixAchat) + '">';
-  $("mats").innerHTML = h;
+  h += '<button class="add" data-add="1">+ Ajouter une ligne vide</button></section>';
+
+  h += "<section><h3>Autres frais</h3>" +
+    '<label>Main-d\'œuvre (FCFA)</label><input inputmode="decimal" data-f="mainOeuvre" value="' + esc(val(d.mainOeuvre)) + '">' +
+    '<label>Transport (FCFA)</label><input inputmode="decimal" data-f="transport" value="' + esc(val(d.transport)) + '">' +
+    '<label>Remise (FCFA)</label><input inputmode="decimal" data-f="remise" value="' + esc(val(d.remise)) + '">' +
+    "</section>";
+
+  h += "<section><h3>Conditions</h3>" +
+    '<label>Durée des travaux</label><input data-f="duree" placeholder="ex. 5 jours" value="' + esc(d.duree) + '">' +
+    '<label>Remarques</label><textarea rows="3" data-f="notes">' + esc(d.notes) + "</textarea>" +
+    "</section>";
+
+  h += '<section><h3>Totaux</h3><div id="totaux"></div></section>';
+  h += '<button data-save="1">Enregistrer le devis</button><p id="msgDevis"></p>';
+  $("pgDevis").innerHTML = h;
   updateTotals();
 }
 
 function updateTotals() {
-  ["staff", "corniche"].forEach(function (p) {
-    const pr = data.prestations[p];
-    let t = 0;
-    pr.materiaux.forEach(function (m) { t += m.qte * m.prix; });
-    const el = $("tot-" + p);
-    if (el) el.textContent = "Coût des matériaux pour 1 " + pr.unite + " : " + money(t);
+  devis.lignes.forEach(function (l, i) {
+    const el = $("lt-" + i);
+    if (el) el.textContent = "Total ligne : " + money(l.qte * l.pu);
   });
+  const el = $("totaux");
+  if (!el) return;
+  const c = calc();
+  el.innerHTML =
+    '<div class="ligne-tot"><span>Matériaux</span><span>' + money(c.mat) + "</span></div>" +
+    '<div class="ligne-tot"><span>Main-d\'œuvre</span><span>' + money(devis.mainOeuvre) + "</span></div>" +
+    '<div class="ligne-tot"><span>Transport</span><span>' + money(devis.transport) + "</span></div>" +
+    '<div class="ligne-tot"><span>Remise</span><span>- ' + money(devis.remise) + "</span></div>" +
+    '<div class="ligne-tot grand"><span>TOTAL</span><span>' + money(c.total) + "</span></div>" +
+    '<div class="ligne-tot"><span>Acompte (' + reglages.acompte + " %)</span><span>" + money(c.acompte) + "</span></div>" +
+    '<div class="ligne-tot"><span>Reste à payer</span><span>' + money(c.reste) + "</span></div>" +
+    '<p class="hint">Devis valable ' + reglages.validite + " jours.</p>";
+}
+
+function trouverOuAjouter(nom) {
+  let l = devis.lignes.find(function (x) { return x.nom.toLowerCase() === nom.toLowerCase(); });
+  if (!l) { l = ligne(nom); devis.lignes.push(l); }
+  return l;
+}
+
+function proposerQuantites() {
+  const m2 = devis.surfaceStaff, ml = devis.corniche;
+  if (m2 > 0 || ml > 0) {
+    Object.keys(RATIOS.m2).forEach(function (nom) {
+      let q = RATIOS.m2[nom] * m2 + RATIOS.ml[nom] * ml;
+      q = nom === "Graisse" ? Math.round(q) : Math.round(q * 10) / 10;
+      trouverOuAjouter(nom).qte = q;
+    });
+  }
+  if (devis.rosaces > 0) trouverOuAjouter("Rosace").qte = devis.rosaces;
+  renderDevis();
+}
+
+async function sauverDevis() {
+  const msg = $("msgDevis");
+  msg.className = "";
+  msg.textContent = "Enregistrement...";
+  try {
+    const c = calc();
+    const now = new Date().toISOString();
+    const ref = devis.id ? doc(db, "devis", devis.id) : doc(collection(db, "devis"));
+    if (!devis.id) {
+      devis.id = ref.id;
+      devis.numero = "D" + now.slice(2, 10).replace(/-/g, "") + "-" + now.slice(11, 16).replace(":", "");
+      devis.creeLe = now;
+    }
+    devis.modifieLe = now;
+    devis.total = c.total;
+    devis.acompte = c.acompte;
+    await setDoc(ref, devis);
+    renderDevis();
+    $("msgDevis").className = "ok";
+    $("msgDevis").textContent = "Devis enregistré ✔";
+  } catch (e) {
+    msg.className = "err";
+    msg.textContent = "Erreur : " + (e.code || e.message);
+  }
+}
+
+async function chargerListe() {
+  $("pgListe").innerHTML = "<h2>Mes devis</h2><p>Chargement...</p>";
+  try {
+    const s = await getDocs(query(collection(db, "devis"), orderBy("creeLe", "desc")));
+    let h = "<h2>Mes devis</h2>";
+    if (s.empty) h += "<p>Aucun devis enregistré.</p>";
+    s.forEach(function (x) {
+      const v = x.data();
+      h += '<section class="devisItem" data-open="' + x.id + '">' +
+        "<b>" + esc(v.numero) + "</b><br>" +
+        esc((v.client && v.client.nom) || "Sans nom") + "<br>" +
+        '<span class="lt">' + money(v.total || 0) + "</span></section>";
+    });
+    $("pgListe").innerHTML = h;
+  } catch (e) {
+    $("pgListe").innerHTML = '<h2>Mes devis</h2><p class="err">Erreur : ' + esc(e.code || e.message) + "</p>";
+  }
+}
+
+async function ouvrirDevis(id) {
+  try {
+    const s = await getDoc(doc(db, "devis", id));
+    if (s.exists()) {
+      devis = Object.assign(nouveauDevis(), s.data());
+      devis.id = id;
+      devis.client = Object.assign({ nom: "", tel: "", adresse: "" }, devis.client || {});
+      devis.lignes = devis.lignes || [];
+      renderDevis();
+      showPage("devis");
+    }
+  } catch (e) {
+    alert("Erreur : " + (e.code || e.message));
+  }
+}
+
+function renderParam() {
+  const r = reglages;
+  $("pgParam").innerHTML =
+    "<h2>Paramètres</h2><section>" +
+    '<label>Nom de l\'entreprise</label><input data-r="nom" value="' + esc(r.nom) + '">' +
+    '<label>Téléphone</label><input data-r="tel" value="' + esc(r.tel) + '">' +
+    '<label>Adresse</label><input data-r="adresse" value="' + esc(r.adresse) + '">' +
+    '<label>Numéro Mobile Money (paiement)</label><input data-r="momo" inputmode="tel" value="' + esc(r.momo) + '">' +
+    '<label>Acompte (%)</label><input data-r="acompte" inputmode="decimal" value="' + esc(r.acompte) + '">' +
+    '<label>Validité du devis (jours)</label><input data-r="validite" inputmode="decimal" value="' + esc(r.validite) + '">' +
+    '</section><button data-saveparam="1">Enregistrer</button><p id="msgParam"></p>';
+}
+
+async function sauverParam() {
+  const msg = $("msgParam");
+  msg.className = "";
+  msg.textContent = "Enregistrement...";
+  try {
+    await setDoc(doc(db, "settings", "main"), { entreprise: reglages });
+    msg.className = "ok";
+    msg.textContent = "Enregistré ✔";
+    updateTotals();
+  } catch (e) {
+    msg.className = "err";
+    msg.textContent = "Erreur : " + (e.code || e.message);
+  }
+}
+
+function showPage(nom) {
+  $("pgDevis").classList.toggle("hidden", nom !== "devis");
+  $("pgListe").classList.toggle("hidden", nom !== "liste");
+  $("pgParam").classList.toggle("hidden", nom !== "param");
+  document.querySelectorAll("nav button").forEach(function (b) {
+    b.classList.toggle("actif", b.dataset.nav === nom);
+  });
+  if (nom === "liste") chargerListe();
+  if (nom === "param") renderParam();
 }
 
 document.addEventListener("input", function (ev) {
   const t = ev.target;
-  if (t.dataset.e) {
-    const k = t.dataset.e;
-    data.entreprise[k] = (k === "acompte" || k === "validite") ? num(t.value) : t.value;
-  } else if (t.dataset.p) {
-    if (t.dataset.k === "prixAchat") {
-      data.prestations.rosace.prixAchat = num(t.value);
-    } else {
-      const m = data.prestations[t.dataset.p].materiaux[Number(t.dataset.i)];
-      const k = t.dataset.k;
-      m[k] = (k === "qte" || k === "prix") ? num(t.value) : t.value;
-      updateTotals();
-    }
+  if (t.dataset.c) {
+    devis.client[t.dataset.c] = t.value;
+  } else if (t.dataset.f) {
+    const k = t.dataset.f;
+    devis[k] = NUM.indexOf(k) >= 0 ? num(t.value) : t.value;
+    updateTotals();
+  } else if (t.dataset.i !== undefined && t.dataset.k) {
+    const l = devis.lignes[Number(t.dataset.i)];
+    const k = t.dataset.k;
+    l[k] = (k === "qte" || k === "pu") ? num(t.value) : t.value;
+    updateTotals();
+  } else if (t.dataset.r) {
+    const k = t.dataset.r;
+    reglages[k] = (k === "acompte" || k === "validite") ? num(t.value) : t.value;
   }
 });
 
 document.addEventListener("click", function (ev) {
   const t = ev.target;
-  if (t.dataset.add) {
-    data.prestations[t.dataset.add].materiaux.push({ nom: "", unite: "", qte: 0, prix: 0 });
-    renderMats();
-  } else if (t.dataset.del) {
-    data.prestations[t.dataset.del].materiaux.splice(Number(t.dataset.i), 1);
-    renderMats();
+  const o = t.closest("[data-open]");
+  if (o) { ouvrirDevis(o.dataset.open); return; }
+  if (t.dataset.nav) showPage(t.dataset.nav);
+  else if (t.dataset.new) {
+    if (confirm("Effacer ce devis et recommencer à vide ?")) { devis = nouveauDevis(); renderDevis(); }
   }
+  else if (t.dataset.preset) { devis.lignes.push(ligne(t.dataset.preset)); renderDevis(); }
+  else if (t.dataset.add) { devis.lignes.push({ nom: "", unite: "", qte: 0, pu: 0 }); renderDevis(); }
+  else if (t.dataset.del !== undefined) { devis.lignes.splice(Number(t.dataset.del), 1); renderDevis(); }
+  else if (t.dataset.calc) proposerQuantites();
+  else if (t.dataset.save) sauverDevis();
+  else if (t.dataset.saveparam) sauverParam();
 });
-
-$("btnSave").onclick = async function () {
-  const msg = $("saveMsg");
-  msg.className = "";
-  msg.textContent = "Enregistrement...";
-  try {
-    await setDoc(doc(db, "settings", "main"), data);
-    msg.className = "ok";
-    msg.textContent = "Enregistré ✔";
-  } catch (e) {
-    msg.className = "err";
-    msg.textContent = "Erreur : " + (e.code || e.message);
-  }
-};
 
 $("btnLogin").onclick = async function () {
   $("loginMsg").textContent = "";
@@ -209,29 +370,22 @@ $("btnLogin").onclick = async function () {
 
 $("btnOut").onclick = function () { signOut(auth); };
 
-async function charger() {
+async function demarrer() {
   try {
     const s = await getDoc(doc(db, "settings", "main"));
-    if (s.exists()) {
-      const d = s.data();
-      data = {
-        entreprise: Object.assign({}, DEFAUT.entreprise, d.entreprise || {}),
-        prestations: d.prestations || DEFAUT.prestations
-      };
+    if (s.exists() && s.data().entreprise) {
+      reglages = Object.assign({}, reglages, s.data().entreprise);
     }
-  } catch (e) {
-    $("saveMsg").className = "err";
-    $("saveMsg").textContent = "Lecture impossible : " + (e.code || e.message);
-  }
-  renderEntreprise();
-  renderMats();
+  } catch (e) { /* on continue avec les valeurs par défaut */ }
+  renderDevis();
+  showPage("devis");
 }
 
 onAuthStateChanged(auth, function (user) {
   if (user) {
     $("login").classList.add("hidden");
     $("app").classList.remove("hidden");
-    charger();
+    demarrer();
   } else {
     $("app").classList.add("hidden");
     $("login").classList.remove("hidden");
@@ -239,4 +393,4 @@ onAuthStateChanged(auth, function (user) {
 });
 </script>
 </body>
-    </html>
+ </html>
