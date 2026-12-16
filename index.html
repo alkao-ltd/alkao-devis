@@ -92,7 +92,12 @@ const RATIOS = {
 };
 const UNITES = { "Plâtre": "sac", "Fibre": "kg", "Pointes d'acier": "paquet", "Clou": "kg", "Graisse": "FCFA", "Rosace": "unité", "Peinture": "seau" };
 const PRESETS = ["Plâtre", "Fibre", "Pointes d'acier", "Clou", "Graisse", "Rosace", "Peinture"];
-const NUM = ["surfaceStaff", "corniche", "rosaces", "mainOeuvre", "transport", "remise"];
+const MO_DEF = {
+  staff: { nom: "Main-d'œuvre staff plafond", unite: "m²", bouton: "Staff plafond (m²)" },
+  corniche: { nom: "Main-d'œuvre corniche", unite: "m", bouton: "Corniche (m)" },
+  peinture: { nom: "Main-d'œuvre peinture", unite: "m²", bouton: "Peinture (m²)" }
+};
+const NUM = ["surfaceStaff", "corniche", "rosaces", "surfacePeinture", "transport", "remise"];
 
 let reglages = { nom: "ALKAO STAFF PRO", tel: "+228 92 69 41 21", adresse: "Attiégou, Lomé", momo: "", acompte: 50, validite: 15 };
 
@@ -101,9 +106,10 @@ function nouveauDevis() {
     id: null, numero: "",
     client: { nom: "", tel: "", adresse: "" },
     support: "Plafond en ciment",
-    surfaceStaff: 0, corniche: 0, rosaces: 0,
+    surfaceStaff: 0, corniche: 0, rosaces: 0, surfacePeinture: 0,
     lignes: [],
-    mainOeuvre: 0, transport: 0, remise: 0,
+    mo: [],
+    transport: 0, remise: 0,
     duree: "", notes: ""
   };
 }
@@ -117,13 +123,35 @@ function val(n) { return n ? n : ""; }
 function ligne(nom) {
   return { nom: nom, unite: UNITES[nom] || "", qte: 0, pu: nom === "Graisse" ? 1 : (nom === "Rosace" ? 5000 : 0) };
 }
+function ligneMO(k) {
+  return { nom: MO_DEF[k].nom, unite: MO_DEF[k].unite, qte: 0, pu: 0 };
+}
 
 function calc() {
-  let mat = 0;
+  let mat = 0, mo = 0;
   devis.lignes.forEach(function (l) { mat += l.qte * l.pu; });
-  const total = mat + devis.mainOeuvre + devis.transport - devis.remise;
+  devis.mo.forEach(function (l) { mo += l.qte * l.pu; });
+  const total = mat + mo + devis.transport - devis.remise;
   const acompte = total * reglages.acompte / 100;
-  return { mat: mat, total: total, acompte: acompte, reste: total - acompte };
+  return { mat: mat, mo: mo, total: total, acompte: acompte, reste: total - acompte };
+}
+
+function lignesHTML(arr, cle, ltPrefix) {
+  let h = "";
+  arr.forEach(function (l, i) {
+    const a = 'data-' + cle + '="' + i + '"';
+    h += '<div class="item">' +
+      '<label>Désignation</label><input ' + a + ' data-k="nom" value="' + esc(l.nom) + '">' +
+      '<div class="grid3">' +
+      '<div><label>Unité</label><input ' + a + ' data-k="unite" value="' + esc(l.unite) + '"></div>' +
+      '<div><label>Quantité</label><input inputmode="decimal" ' + a + ' data-k="qte" value="' + esc(val(l.qte)) + '" placeholder="0"></div>' +
+      '<div><label>Prix unitaire</label><input inputmode="decimal" ' + a + ' data-k="pu" value="' + esc(val(l.pu)) + '" placeholder="0"></div>' +
+      "</div>" +
+      '<div class="lt" id="' + ltPrefix + i + '"></div>' +
+      '<button class="del" data-del' + cle + '="' + i + '">Supprimer cette ligne</button>' +
+      "</div>";
+  });
+  return h;
 }
 
 function renderDevis() {
@@ -143,11 +171,12 @@ function renderDevis() {
     ["Plafond en ciment", "Toiture en bois", "Autre"].map(function (s) {
       return '<option' + (d.support === s ? " selected" : "") + ">" + s + "</option>";
     }).join("") + "</select>" +
-    '<p class="hint">Mesures (facultatif) : pour que le site te propose les quantités de matériaux. Tu pourras les corriger.</p>' +
-    '<div class="grid3">' +
+    '<p class="hint">Mesures (facultatif) : le site te propose les quantités de matériaux et de main-d\'œuvre. Tu pourras tout corriger.</p>' +
+    '<div class="grid2">' +
     '<div><label>Staff (m²)</label><input inputmode="decimal" data-f="surfaceStaff" value="' + esc(val(d.surfaceStaff)) + '"></div>' +
     '<div><label>Corniche (m)</label><input inputmode="decimal" data-f="corniche" value="' + esc(val(d.corniche)) + '"></div>' +
-    '<div><label>Rosaces</label><input inputmode="decimal" data-f="rosaces" value="' + esc(val(d.rosaces)) + '"></div>' +
+    '<div><label>Rosaces (nombre)</label><input inputmode="decimal" data-f="rosaces" value="' + esc(val(d.rosaces)) + '"></div>' +
+    '<div><label>Peinture (m²)</label><input inputmode="decimal" data-f="surfacePeinture" value="' + esc(val(d.surfacePeinture)) + '"></div>' +
     "</div>" +
     '<button class="calc" data-calc="1">Proposer les quantités</button>' +
     "</section>";
@@ -155,22 +184,16 @@ function renderDevis() {
   h += "<section><h3>Matériaux</h3>" +
     '<div class="hint">Quantité = pour tout le chantier. Prix = prix d\'une unité (un sac, un kg...).</div>';
   PRESETS.forEach(function (p) { h += '<button class="preset" data-preset="' + esc(p) + '">+ ' + esc(p) + "</button>"; });
-  d.lignes.forEach(function (l, i) {
-    h += '<div class="item">' +
-      '<label>Matériau</label><input data-i="' + i + '" data-k="nom" value="' + esc(l.nom) + '">' +
-      '<div class="grid3">' +
-      '<div><label>Unité</label><input data-i="' + i + '" data-k="unite" value="' + esc(l.unite) + '"></div>' +
-      '<div><label>Quantité</label><input inputmode="decimal" data-i="' + i + '" data-k="qte" value="' + esc(val(l.qte)) + '" placeholder="0"></div>' +
-      '<div><label>Prix unitaire</label><input inputmode="decimal" data-i="' + i + '" data-k="pu" value="' + esc(val(l.pu)) + '" placeholder="0"></div>' +
-      "</div>" +
-      '<div class="lt" id="lt-' + i + '"></div>' +
-      '<button class="del" data-del="' + i + '">Supprimer cette ligne</button>' +
-      "</div>";
-  });
+  h += lignesHTML(d.lignes, "i", "lt-");
   h += '<button class="add" data-add="1">+ Ajouter une ligne vide</button></section>';
 
-  h += "<section><h3>Autres frais</h3>" +
-    '<label>Main-d\'œuvre (FCFA)</label><input inputmode="decimal" data-f="mainOeuvre" value="' + esc(val(d.mainOeuvre)) + '">' +
+  h += "<section><h3>Main-d'œuvre</h3>" +
+    '<div class="hint">Quantité = m² (ou mètres) du chantier. Prix = prix d\'un m² (ou d\'un mètre).</div>';
+  Object.keys(MO_DEF).forEach(function (k) { h += '<button class="preset" data-presetmo="' + k + '">+ ' + esc(MO_DEF[k].bouton) + "</button>"; });
+  h += lignesHTML(d.mo, "j", "ltm-");
+  h += '<button class="add" data-addmo="1">+ Ajouter une ligne vide</button></section>';
+
+  h += "<section><h3>Transport et remise</h3>" +
     '<label>Transport (FCFA)</label><input inputmode="decimal" data-f="transport" value="' + esc(val(d.transport)) + '">' +
     '<label>Remise (FCFA)</label><input inputmode="decimal" data-f="remise" value="' + esc(val(d.remise)) + '">' +
     "</section>";
@@ -191,12 +214,16 @@ function updateTotals() {
     const el = $("lt-" + i);
     if (el) el.textContent = "Total ligne : " + money(l.qte * l.pu);
   });
+  devis.mo.forEach(function (l, i) {
+    const el = $("ltm-" + i);
+    if (el) el.textContent = "Total ligne : " + money(l.qte * l.pu);
+  });
   const el = $("totaux");
   if (!el) return;
   const c = calc();
   el.innerHTML =
     '<div class="ligne-tot"><span>Matériaux</span><span>' + money(c.mat) + "</span></div>" +
-    '<div class="ligne-tot"><span>Main-d\'œuvre</span><span>' + money(devis.mainOeuvre) + "</span></div>" +
+    '<div class="ligne-tot"><span>Main-d\'œuvre</span><span>' + money(c.mo) + "</span></div>" +
     '<div class="ligne-tot"><span>Transport</span><span>' + money(devis.transport) + "</span></div>" +
     '<div class="ligne-tot"><span>Remise</span><span>- ' + money(devis.remise) + "</span></div>" +
     '<div class="ligne-tot grand"><span>TOTAL</span><span>' + money(c.total) + "</span></div>" +
@@ -210,6 +237,11 @@ function trouverOuAjouter(nom) {
   if (!l) { l = ligne(nom); devis.lignes.push(l); }
   return l;
 }
+function trouverOuAjouterMO(k) {
+  let l = devis.mo.find(function (x) { return x.nom === MO_DEF[k].nom; });
+  if (!l) { l = ligneMO(k); devis.mo.push(l); }
+  return l;
+}
 
 function proposerQuantites() {
   const m2 = devis.surfaceStaff, ml = devis.corniche;
@@ -221,6 +253,9 @@ function proposerQuantites() {
     });
   }
   if (devis.rosaces > 0) trouverOuAjouter("Rosace").qte = devis.rosaces;
+  if (m2 > 0) trouverOuAjouterMO("staff").qte = m2;
+  if (ml > 0) trouverOuAjouterMO("corniche").qte = ml;
+  if (devis.surfacePeinture > 0) trouverOuAjouterMO("peinture").qte = devis.surfacePeinture;
   renderDevis();
 }
 
@@ -277,6 +312,7 @@ async function ouvrirDevis(id) {
       devis.id = id;
       devis.client = Object.assign({ nom: "", tel: "", adresse: "" }, devis.client || {});
       devis.lignes = devis.lignes || [];
+      devis.mo = devis.mo || [];
       renderDevis();
       showPage("devis");
     }
@@ -337,6 +373,11 @@ document.addEventListener("input", function (ev) {
     const k = t.dataset.k;
     l[k] = (k === "qte" || k === "pu") ? num(t.value) : t.value;
     updateTotals();
+  } else if (t.dataset.j !== undefined && t.dataset.k) {
+    const l = devis.mo[Number(t.dataset.j)];
+    const k = t.dataset.k;
+    l[k] = (k === "qte" || k === "pu") ? num(t.value) : t.value;
+    updateTotals();
   } else if (t.dataset.r) {
     const k = t.dataset.r;
     reglages[k] = (k === "acompte" || k === "validite") ? num(t.value) : t.value;
@@ -352,8 +393,11 @@ document.addEventListener("click", function (ev) {
     if (confirm("Effacer ce devis et recommencer à vide ?")) { devis = nouveauDevis(); renderDevis(); }
   }
   else if (t.dataset.preset) { devis.lignes.push(ligne(t.dataset.preset)); renderDevis(); }
+  else if (t.dataset.presetmo) { devis.mo.push(ligneMO(t.dataset.presetmo)); renderDevis(); }
   else if (t.dataset.add) { devis.lignes.push({ nom: "", unite: "", qte: 0, pu: 0 }); renderDevis(); }
-  else if (t.dataset.del !== undefined) { devis.lignes.splice(Number(t.dataset.del), 1); renderDevis(); }
+  else if (t.dataset.addmo) { devis.mo.push({ nom: "", unite: "", qte: 0, pu: 0 }); renderDevis(); }
+  else if (t.dataset.deli !== undefined) { devis.lignes.splice(Number(t.dataset.deli), 1); renderDevis(); }
+  else if (t.dataset.delj !== undefined) { devis.mo.splice(Number(t.dataset.delj), 1); renderDevis(); }
   else if (t.dataset.calc) proposerQuantites();
   else if (t.dataset.save) sauverDevis();
   else if (t.dataset.saveparam) sauverParam();
@@ -393,4 +437,4 @@ onAuthStateChanged(auth, function (user) {
 });
 </script>
 </body>
- </html>
+                                      </html>
