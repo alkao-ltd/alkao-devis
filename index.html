@@ -44,9 +44,17 @@
   .grand { font-size: 18px; font-weight: bold; color: #12305c; background: #e2ecfa; padding: 10px 6px; }
   .err { color: #b3261e; }
   .ok { color: #2e7d5b; font-weight: bold; }
-  .devisItem { cursor: pointer; }
   .lienbox { margin-top: 10px; }
   .lienbox input { margin-bottom: 8px; font-size: 14px; }
+
+  .tableau { overflow-x: auto; background: #fff; border-radius: 12px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+  table.liste { width: 100%; border-collapse: collapse; font-size: 13px; }
+  table.liste th { background: #e2ecfa; color: #12305c; text-align: left; padding: 10px 8px; white-space: nowrap; }
+  table.liste td { padding: 10px 8px; border-bottom: 1px solid #eef0f5; }
+  table.liste td.d { text-align: right; white-space: nowrap; }
+  table.liste td.nw { white-space: nowrap; }
+  table.liste tr[data-open] { cursor: pointer; }
+  table.liste tr[data-open]:active { background: #eef3fb; }
 
   .doc { background: #fff; padding: 16px; border-radius: 12px; font-size: 14px; color: #000; }
   .doc .entete { display: flex; align-items: center; gap: 12px; border-bottom: 3px solid #12305c; padding-bottom: 10px; margin-bottom: 12px; }
@@ -533,14 +541,32 @@ async function chargerListe() {
   try {
     const s = await getDocs(query(collection(db, "devis"), orderBy("creeLe", "desc")));
     let h = "<h2>Mes devis</h2>";
-    if (s.empty) h += "<p>Aucun devis enregistré.</p>";
-    s.forEach(function (x) {
-      const v = x.data();
-      h += '<section class="devisItem" data-open="' + x.id + '">' +
-        "<b>" + esc(v.numero) + "</b><br>" +
-        esc((v.client && v.client.nom) || "Sans nom") + "<br>" +
-        '<span class="lt">' + money(v.total || 0) + "</span></section>";
-    });
+    if (s.empty) {
+      h += "<p>Aucun devis enregistré.</p>";
+    } else {
+      h += '<p class="hint">Appuie sur une ligne pour ouvrir le devis. Fais glisser le tableau vers la gauche pour voir toutes les colonnes.</p>' +
+        '<div class="tableau"><table class="liste"><tr><th>Date</th><th>Client</th><th>Chantier</th><th>Total (FCFA)</th><th>Acompte (FCFA)</th><th>N°</th></tr>';
+      let somme = 0, n = 0;
+      s.forEach(function (x) {
+        const v = x.data();
+        v.lignes = v.lignes || [];
+        v.mo = v.mo || [];
+        const cl = v.client || {};
+        const c = calcDe(v, reglages);
+        const date = v.creeLe ? new Date(v.creeLe).toLocaleDateString("fr-FR") : "";
+        somme += c.total;
+        n++;
+        h += '<tr data-open="' + x.id + '">' +
+          '<td class="nw">' + esc(date) + "</td>" +
+          "<td>" + esc(cl.nom || "Sans nom") + "</td>" +
+          "<td>" + esc(cl.adresse || "") + "</td>" +
+          '<td class="d">' + nombre(Math.round(c.total)) + "</td>" +
+          '<td class="d">' + nombre(Math.round(c.acompte)) + "</td>" +
+          '<td class="nw">' + esc(v.numero) + "</td></tr>";
+      });
+      h += "</table></div>" +
+        '<p class="lt">' + n + " devis, total : " + money(somme) + "</p>";
+    }
     $("pgListe").innerHTML = h;
   } catch (e) {
     $("pgListe").innerHTML = '<h2>Mes devis</h2><p class="err">Erreur : ' + esc(e.code || e.message) + "</p>";
@@ -575,8 +601,8 @@ function renderParam() {
     '<label>Acompte (%)</label><input data-r="acompte" inputmode="decimal" value="' + esc(r.acompte) + '">' +
     '<label>Validité du devis (jours)</label><input data-r="validite" inputmode="decimal" value="' + esc(r.validite) + '">' +
     '</section><button data-saveparam="1">Enregistrer</button><p id="msgParam"></p>' +
-    '<section style="margin-top:24px"><h3>Mes devis en tableau</h3>' +
-    '<p class="hint">Un fichier avec une ligne par devis (client, chantier, totaux). Tu l\'ouvres comme un tableau Excel ou Google Sheets.</p>' +
+    '<section style="margin-top:24px"><h3>Mes devis en tableau (fichier)</h3>' +
+    '<p class="hint">Un fichier avec une ligne par devis, à ouvrir dans Excel ou Google Sheets. Tu peux aussi voir le tableau directement dans « Mes devis ».</p>' +
     '<button class="calc" data-csv="1">Télécharger le tableau de mes devis</button><p id="msgCsv"></p></section>' +
     '<section><h3>Copie de secours</h3>' +
     '<p class="hint">Un fichier complet de tous tes devis, pour les retrouver si un jour tu perds ton compte. Il n\'est pas fait pour être lu. Garde-le en lieu sûr (WhatsApp, Drive...).</p>' +
@@ -795,4 +821,4 @@ if (jeton) {
 }
 </script>
 </body>
- </html>
+               </html>
