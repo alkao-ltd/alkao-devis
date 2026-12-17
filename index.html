@@ -4,6 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ALKAO STAFF PRO - Devis</title>
+<meta name="theme-color" content="#12305c">
+<link rel="icon" type="image/png" sizes="192x192" href="icone-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="icone-512.png">
+<link rel="apple-touch-icon" href="icone-512.png">
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; font-family: Arial, sans-serif; background: #f2f4f8; color: #1b2330; }
@@ -42,7 +46,7 @@
 
   .doc { background: #fff; padding: 16px; border-radius: 12px; font-size: 14px; color: #000; }
   .doc .entete { display: flex; align-items: center; gap: 12px; border-bottom: 3px solid #12305c; padding-bottom: 10px; margin-bottom: 12px; }
-  .doc .logo { height: 64px; }
+  .doc .logo { height: 96px; width: 96px; }
   .doc .nom { font-size: 20px; font-weight: bold; color: #12305c; }
   .doc h2 { margin: 8px 0; text-align: center; }
   .doc table { width: 100%; border-collapse: collapse; margin: 8px 0 12px; }
@@ -61,12 +65,14 @@
     #pgDevis, #pgListe, #pgParam { display: none !important; }
     #pgApercu { display: block !important; }
     .doc { padding: 0; border-radius: 0; }
+    .doc .logo { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   }
 </style>
 </head>
 <body>
 
 <div id="login" class="box hidden">
+  <img src="logo-alkao.png" alt="" style="display:block;width:150px;height:150px;margin:0 auto 12px;border-radius:12px;" onerror="this.remove()">
   <h1>ALKAO STAFF PRO</h1>
   <p>Connexion</p>
   <input id="email" type="email" placeholder="Adresse e-mail" autocomplete="username">
@@ -315,7 +321,7 @@ function renderApercu() {
     '<p class="hint">Pour le PDF : dans la fenêtre qui s\'ouvre, choisis « Enregistrer au format PDF ». Pense à enregistrer le devis avant.</p>' +
     "</div>";
   h += '<div class="doc">';
-  h += '<div class="entete"><img class="logo" src="logo.png" alt="" onerror="this.remove()">' +
+  h += '<div class="entete"><img class="logo" src="logo-alkao.png" alt="" onerror="this.remove()">' +
     '<div><div class="nom">' + esc(reglages.nom) + "</div>" +
     "<div>" + esc(reglages.adresse) + "</div><div>Tél : " + esc(reglages.tel) + "</div></div></div>";
   h += "<h2>DEVIS" + (d.numero ? " n° " + esc(d.numero) : "") + "</h2>";
@@ -565,4 +571,4 @@ onAuthStateChanged(auth, function (user) {
 });
 </script>
 </body>
-     </html>
+   </html>
