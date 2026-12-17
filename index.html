@@ -18,6 +18,7 @@
   nav button { flex: 1; margin: 0; padding: 10px 4px; font-size: 14px; background: #e6ebf4; color: #12305c; }
   nav button.actif { background: #12305c; color: #fff; }
   main { padding: 16px; max-width: 700px; margin: 0 auto; }
+  #client { max-width: 700px; margin: 0 auto; padding: 16px; }
   .box { max-width: 380px; margin: 60px auto; background: #fff; padding: 24px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,.1); }
   h1 { font-size: 22px; margin: 0 0 6px; color: #12305c; }
   h2 { font-size: 20px; color: #12305c; }
@@ -44,6 +45,8 @@
   .err { color: #b3261e; }
   .ok { color: #2e7d5b; font-weight: bold; }
   .devisItem { cursor: pointer; }
+  .lienbox { margin-top: 10px; }
+  .lienbox input { margin-bottom: 8px; font-size: 14px; }
 
   .doc { background: #fff; padding: 16px; border-radius: 12px; font-size: 14px; color: #000; }
   .doc .entete { display: flex; align-items: center; gap: 12px; border-bottom: 3px solid #12305c; padding-bottom: 10px; margin-bottom: 12px; }
@@ -63,6 +66,7 @@
     header, nav, .noprint { display: none !important; }
     body { background: #fff; }
     main { padding: 0; max-width: none; }
+    #client { padding: 0; max-width: none; }
     #pgDevis, #pgListe, #pgParam { display: none !important; }
     #pgApercu { display: block !important; }
     .doc { padding: 0; border-radius: 0; }
@@ -71,6 +75,8 @@
 </style>
 </head>
 <body>
+
+<div id="client" class="hidden"><p>Chargement du devis...</p></div>
 
 <div id="login" class="box hidden">
   <img src="logo-alkao.png" alt="" style="display:block;width:150px;height:150px;margin:0 auto 12px;border-radius:12px;" onerror="this.remove()">
@@ -177,15 +183,18 @@ function ligneMO(k) {
   return { nom: MO_DEF[k].nom, unite: MO_DEF[k].unite, qte: 0, pu: 0 };
 }
 
-function calc() {
+function calcDe(d, r) {
   let mat = 0, mo = 0;
-  devis.lignes.forEach(function (l) { mat += l.qte * l.pu; });
-  devis.mo.forEach(function (l) { mo += l.qte * l.pu; });
-  const totalMat = mat + devis.transport;
-  const total = totalMat + mo - devis.remise;
-  const acompte = total * reglages.acompte / 100;
+  (d.lignes || []).forEach(function (l) { mat += l.qte * l.pu; });
+  (d.mo || []).forEach(function (l) { mo += l.qte * l.pu; });
+  const transport = d.transport || 0;
+  const remise = d.remise || 0;
+  const totalMat = mat + transport;
+  const total = totalMat + mo - remise;
+  const acompte = total * r.acompte / 100;
   return { mat: mat, mo: mo, totalMat: totalMat, total: total, acompte: acompte, reste: total - acompte };
 }
+function calc() { return calcDe(devis, reglages); }
 
 function lignesHTML(arr, cle, ltPrefix) {
   let h = "";
@@ -259,7 +268,7 @@ function renderDevis() {
 
   h += '<section><h3>Totaux</h3><div id="totaux"></div></section>';
   h += '<button data-save="1">Enregistrer le devis</button><p id="msgDevis"></p>';
-  h += '<button class="wa" data-apercu="1">Voir le devis (PDF / WhatsApp)</button>';
+  h += '<button class="wa" data-apercu="1">Voir le devis (PDF / WhatsApp / lien client)</button>';
   $("pgDevis").innerHTML = h;
   updateTotals();
 }
@@ -317,7 +326,7 @@ function proposerQuantites() {
 
 function tableLignes(arr) {
   let h = '<table><tr><th>Désignation</th><th>Unité</th><th>Qté</th><th>Prix unitaire</th><th>Total</th></tr>';
-  arr.forEach(function (l) {
+  (arr || []).forEach(function (l) {
     if (!l.nom && !l.qte) return;
     h += "<tr><td>" + esc(l.nom) + "</td><td>" + esc(l.unite) + '</td><td class="d">' + nombre(l.qte) +
       '</td><td class="d">' + nombre(l.pu) + '</td><td class="d">' + nombre(Math.round(l.qte * l.pu)) + "</td></tr>";
@@ -325,25 +334,21 @@ function tableLignes(arr) {
   return h;
 }
 
-function renderApercu() {
-  const c = calc();
-  const d = devis;
+function docHTML(d, r) {
+  const c = calcDe(d, r);
+  const cl = d.client || {};
+  const transport = d.transport || 0;
+  const remise = d.remise || 0;
   const date = new Date(d.creeLe || Date.now()).toLocaleDateString("fr-FR");
-  let h = '<div class="noprint">' +
-    '<button class="small" data-retour="1">← Retour au devis</button>' +
-    '<button data-print="1">Télécharger en PDF</button>' +
-    '<button class="wa" data-wa="1">Envoyer par WhatsApp</button>' +
-    '<p class="hint">Pour le PDF : dans la fenêtre qui s\'ouvre, choisis « Enregistrer au format PDF ». Pense à enregistrer le devis avant.</p>' +
-    "</div>";
-  h += '<div class="doc">';
+  let h = '<div class="doc">';
   h += '<div class="entete"><img class="logo" src="logo-alkao.png" alt="" onerror="this.remove()">' +
-    '<div><div class="nom">' + esc(reglages.nom) + "</div>" +
-    "<div>" + esc(reglages.adresse) + "</div><div>Tél : " + esc(reglages.tel) + "</div></div></div>";
+    '<div><div class="nom">' + esc(r.nom) + "</div>" +
+    "<div>" + esc(r.adresse) + "</div><div>Tél : " + esc(r.tel) + "</div></div></div>";
   h += "<h2>DEVIS" + (d.numero ? " n° " + esc(d.numero) : "") + "</h2>";
   h += "<div>Date : " + date + "</div>";
-  h += "<h4>Client</h4><div>" + esc(d.client.nom) + "</div>";
-  if (d.client.tel) h += "<div>Tél : " + esc(d.client.tel) + "</div>";
-  if (d.client.adresse) h += "<div>Chantier : " + esc(d.client.adresse) + "</div>";
+  h += "<h4>Client</h4><div>" + esc(cl.nom) + "</div>";
+  if (cl.tel) h += "<div>Tél : " + esc(cl.tel) + "</div>";
+  if (cl.adresse) h += "<div>Chantier : " + esc(cl.adresse) + "</div>";
   h += "<div>Support : " + esc(d.support) + "</div>";
 
   if (d.presentation === "resumee") {
@@ -352,26 +357,111 @@ function renderApercu() {
       "<tr><td>Main-d'œuvre</td><td class=\"d\">" + nombre(Math.round(c.mo)) + " FCFA</td></tr></table>";
   } else {
     h += "<h4>Matériaux</h4>" + tableLignes(d.lignes);
-    if (d.transport > 0) h += '<tr><td colspan="4">Transport</td><td class="d">' + nombre(Math.round(d.transport)) + "</td></tr>";
+    if (transport > 0) h += '<tr><td colspan="4">Transport</td><td class="d">' + nombre(Math.round(transport)) + "</td></tr>";
     h += '<tr class="tot"><td colspan="4">TOTAL DES MATÉRIAUX</td><td class="d">' + nombre(Math.round(c.totalMat)) + "</td></tr></table>";
     h += "<h4>Main-d'œuvre</h4>" + tableLignes(d.mo);
     h += '<tr class="tot"><td colspan="4">TOTAL MAIN-D\'ŒUVRE</td><td class="d">' + nombre(Math.round(c.mo)) + "</td></tr></table>";
   }
 
   h += "<table>";
-  if (d.remise > 0) h += '<tr><td>Remise</td><td class="d">- ' + money(d.remise) + "</td></tr>";
+  if (remise > 0) h += '<tr><td>Remise</td><td class="d">- ' + money(remise) + "</td></tr>";
   h += '<tr class="glob"><td>TOTAL GLOBAL</td><td class="d">' + money(c.total) + "</td></tr>" +
-    "<tr><td>Acompte (" + reglages.acompte + ' %)</td><td class="d">' + money(c.acompte) + "</td></tr>" +
+    "<tr><td>Acompte (" + r.acompte + ' %)</td><td class="d">' + money(c.acompte) + "</td></tr>" +
     "<tr><td>Reste à payer</td><td class=\"d\">" + money(c.reste) + "</td></tr></table>";
 
   h += '<div class="bas"><h4>Conditions</h4>';
   if (d.duree) h += "<div>Durée des travaux : " + esc(d.duree) + "</div>";
-  h += "<div>Devis valable " + reglages.validite + " jours.</div>";
-  h += "<div>Acompte de " + reglages.acompte + " % à la commande.</div>";
-  h += "<div>Paiement : Mobile Money" + (reglages.momo ? " au " + esc(reglages.momo) : "") + " ou espèces.</div>";
+  h += "<div>Devis valable " + r.validite + " jours.</div>";
+  h += "<div>Acompte de " + r.acompte + " % à la commande.</div>";
+  h += "<div>Paiement : Mobile Money" + (r.momo ? " au " + esc(r.momo) : "") + " ou espèces.</div>";
   if (d.notes) h += "<div>Remarques : " + esc(d.notes) + "</div>";
   h += "</div></div>";
+  return h;
+}
+
+function jetonAleatoire() {
+  const a = new Uint8Array(16);
+  crypto.getRandomValues(a);
+  return Array.from(a).map(function (b) { return b.toString(16).padStart(2, "0"); }).join("");
+}
+
+function lienClient() {
+  return location.href.split("#")[0].split("?")[0] + "?d=" + devis.token;
+}
+
+function lienZoneHTML() {
+  if (!devis.token) return "";
+  return '<div class="lienbox"><label>Lien à envoyer à ton client</label>' +
+    '<input id="lienInput" readonly value="' + esc(lienClient()) + '">' +
+    '<button class="small" data-copier="1">Copier le lien</button></div>';
+}
+
+function donneesPartage() {
+  const d = devis;
+  return {
+    entreprise: reglages,
+    devis: {
+      numero: d.numero || "", creeLe: d.creeLe || "",
+      client: d.client, support: d.support,
+      lignes: d.lignes, mo: d.mo,
+      transport: d.transport || 0, remise: d.remise || 0,
+      duree: d.duree || "", notes: d.notes || "",
+      presentation: d.presentation || "detaillee"
+    },
+    misAJour: new Date().toISOString()
+  };
+}
+
+function renderApercu() {
+  let h = '<div class="noprint">' +
+    '<button class="small" data-retour="1">← Retour au devis</button>' +
+    '<button data-print="1">Télécharger en PDF</button>' +
+    '<button class="gris" data-lien="1">Créer / mettre à jour le lien client</button>' +
+    '<p id="msgLien" class="hint">Le lien se met aussi à jour quand tu enregistres le devis. Crée-le avant d\'envoyer par WhatsApp pour qu\'il soit dans le message.</p>' +
+    '<div id="lienZone">' + lienZoneHTML() + "</div>" +
+    '<button class="wa" data-wa="1">Envoyer par WhatsApp</button>' +
+    '<p class="hint">Pour le PDF : dans la fenêtre qui s\'ouvre, choisis « Enregistrer au format PDF ». Pense à enregistrer le devis avant.</p>' +
+    "</div>";
+  h += docHTML(devis, reglages);
   $("pgApercu").innerHTML = h;
+}
+
+async function creerLien() {
+  const msg = $("msgLien");
+  if (!navigator.onLine) {
+    msg.className = "err";
+    msg.textContent = "Il faut internet pour créer le lien.";
+    return;
+  }
+  msg.className = "hint";
+  msg.textContent = "Création du lien...";
+  if (!devis.token) devis.token = jetonAleatoire();
+  const err = await sauverDevis();
+  if (err) {
+    msg.className = "err";
+    msg.textContent = "Erreur : " + err;
+    return;
+  }
+  renderApercu();
+  $("msgLien").className = "ok";
+  $("msgLien").textContent = "Lien prêt ✔ Copie-le et envoie-le à ton client.";
+}
+
+function copierLien() {
+  const inp = $("lienInput");
+  if (!inp) return;
+  inp.select();
+  inp.setSelectionRange(0, 99999);
+  const fin = function () {
+    $("msgLien").className = "ok";
+    $("msgLien").textContent = "Lien copié ✔";
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(inp.value).then(fin).catch(function () { document.execCommand("copy"); fin(); });
+  } else {
+    document.execCommand("copy");
+    fin();
+  }
 }
 
 function numeroWhatsApp(tel) {
@@ -394,6 +484,7 @@ function envoyerWhatsApp() {
   if (d.duree) t += "Durée des travaux : " + d.duree + "\n";
   t += "Devis valable " + reglages.validite + " jours.\n";
   if (reglages.momo) t += "Paiement Mobile Money : " + reglages.momo + "\n";
+  if (d.token) t += "\nVoir et télécharger votre devis complet : " + lienClient() + "\n";
   t += "\nMerci de votre confiance.\n" + reglages.nom + " - " + reglages.tel;
   const n = numeroWhatsApp(d.client.tel);
   window.open("https://wa.me/" + n + "?text=" + encodeURIComponent(t), "_blank");
@@ -420,14 +511,20 @@ async function sauverDevis() {
     const enLigne = navigator.onLine;
     const p = setDoc(ref, devis);
     if (enLigne) { await p; } else { p.catch(function () {}); }
+    if (devis.token) {
+      const q = setDoc(doc(db, "partages", devis.token), donneesPartage());
+      if (enLigne) { await q; } else { q.catch(function () {}); }
+    }
     renderDevis();
     $("msgDevis").className = "ok";
     $("msgDevis").textContent = enLigne
       ? "Devis enregistré ✔"
       : "Devis enregistré sur le téléphone ✔ Il sera envoyé dès que la connexion revient.";
+    return null;
   } catch (e) {
     msg.className = "err";
     msg.textContent = "Erreur : " + (e.code || e.message);
+    return e.code || e.message || "inconnue";
   }
 }
 
@@ -556,6 +653,8 @@ document.addEventListener("click", function (ev) {
   else if (t.dataset.retour) showPage("devis");
   else if (t.dataset.print) window.print();
   else if (t.dataset.wa) envoyerWhatsApp();
+  else if (t.dataset.lien) creerLien();
+  else if (t.dataset.copier) copierLien();
 });
 
 $("btnLogin").onclick = async function () {
@@ -580,16 +679,40 @@ async function demarrer() {
   showPage("devis");
 }
 
-onAuthStateChanged(auth, function (user) {
-  if (user) {
-    $("login").classList.add("hidden");
-    $("app").classList.remove("hidden");
-    demarrer();
-  } else {
-    $("app").classList.add("hidden");
-    $("login").classList.remove("hidden");
+async function afficherClient(jeton) {
+  $("client").classList.remove("hidden");
+  try {
+    const s = await getDoc(doc(db, "partages", jeton));
+    if (!s.exists()) {
+      $("client").innerHTML = '<p class="err">Ce devis n\'est pas disponible.</p>';
+      return;
+    }
+    const x = s.data();
+    const r = Object.assign({ nom: "ALKAO STAFF PRO", tel: "", adresse: "", momo: "", acompte: 50, validite: 15 }, x.entreprise || {});
+    $("client").innerHTML =
+      '<div class="noprint"><button data-print="1">Télécharger en PDF</button>' +
+      '<p class="hint">Dans la fenêtre qui s\'ouvre, choisis « Enregistrer au format PDF ».</p></div>' +
+      docHTML(x.devis, r);
+  } catch (e) {
+    $("client").innerHTML = '<p class="err">Impossible d\'ouvrir le devis. Vérifie ta connexion internet.</p>';
   }
-});
+}
+
+const jeton = new URLSearchParams(location.search).get("d");
+if (jeton) {
+  afficherClient(jeton.trim());
+} else {
+  onAuthStateChanged(auth, function (user) {
+    if (user) {
+      $("login").classList.add("hidden");
+      $("app").classList.remove("hidden");
+      demarrer();
+    } else {
+      $("app").classList.add("hidden");
+      $("login").classList.remove("hidden");
+    }
+  });
+}
 </script>
 </body>
  </html>
