@@ -279,6 +279,7 @@ function renderDevis() {
   h += '<button data-save="1">Enregistrer le devis</button><p id="msgDevis"></p>';
   h += '<button class="wa" data-apercu="1">Voir le devis (PDF / WhatsApp / lien client)</button>';
   if (d.id) {
+    h += '<button class="calc" data-copier-devis="1">Copier ce devis pour un nouveau client</button>';
     h += '<button class="suppr" data-supprimer="1">Supprimer ce devis</button><p id="msgSuppr"></p>';
   }
   $("pgDevis").innerHTML = h;
@@ -540,6 +541,28 @@ async function sauverDevis() {
   }
 }
 
+function copierDevis() {
+  if (!devis.id) return;
+  if (!confirm("Créer un nouveau devis à partir de celui-ci ? Les lignes, quantités et prix sont gardés. Le nom, le téléphone et l'adresse du client sont vidés.")) return;
+  const copie = JSON.parse(JSON.stringify(devis));
+  copie.id = null;
+  copie.numero = "";
+  delete copie.token;
+  delete copie.creeLe;
+  delete copie.modifieLe;
+  delete copie.totalMateriaux;
+  delete copie.totalMainOeuvre;
+  delete copie.total;
+  delete copie.acompte;
+  copie.client = { nom: "", tel: "", adresse: "" };
+  devis = copie;
+  renderDevis();
+  const msg = $("msgDevis");
+  msg.className = "ok";
+  msg.textContent = "Nouveau devis créé à partir de l'ancien. Écris le client, corrige les prix si besoin, puis « Enregistrer le devis ». L'ancien devis n'a pas changé.";
+  window.scrollTo(0, 0);
+}
+
 async function supprimerDevis() {
   const msg = $("msgSuppr");
   if (!devis.id) return;
@@ -780,6 +803,7 @@ document.addEventListener("click", function (ev) {
   else if (t.dataset.delj !== undefined) { devis.mo.splice(Number(t.dataset.delj), 1); renderDevis(); }
   else if (t.dataset.calc) proposerQuantites();
   else if (t.dataset.save) sauverDevis();
+  else if (t.dataset.copierDevis) copierDevis();
   else if (t.dataset.supprimer) supprimerDevis();
   else if (t.dataset.saveparam) sauverParam();
   else if (t.dataset.backup) sauvegarder();
