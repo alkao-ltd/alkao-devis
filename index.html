@@ -574,7 +574,10 @@ function renderParam() {
     '<label>Numéro Mobile Money (paiement)</label><input data-r="momo" inputmode="tel" value="' + esc(r.momo) + '">' +
     '<label>Acompte (%)</label><input data-r="acompte" inputmode="decimal" value="' + esc(r.acompte) + '">' +
     '<label>Validité du devis (jours)</label><input data-r="validite" inputmode="decimal" value="' + esc(r.validite) + '">' +
-    '</section><button data-saveparam="1">Enregistrer</button><p id="msgParam"></p>';
+    '</section><button data-saveparam="1">Enregistrer</button><p id="msgParam"></p>' +
+    '<section style="margin-top:24px"><h3>Sauvegarde</h3>' +
+    '<p class="hint">Télécharge tous tes devis et tes réglages dans un seul fichier. Garde-le en lieu sûr (WhatsApp, Drive...). Fais-le de temps en temps.</p>' +
+    '<button class="gris" data-backup="1">Sauvegarder mes devis</button><p id="msgBackup"></p></section>';
 }
 
 async function sauverParam() {
@@ -588,6 +591,37 @@ async function sauverParam() {
     msg.className = "ok";
     msg.textContent = enLigne ? "Enregistré ✔" : "Enregistré sur le téléphone ✔ Envoyé dès que la connexion revient.";
     updateTotals();
+  } catch (e) {
+    msg.className = "err";
+    msg.textContent = "Erreur : " + (e.code || e.message);
+  }
+}
+
+async function sauvegarder() {
+  const msg = $("msgBackup");
+  msg.className = "";
+  msg.textContent = "Préparation de la sauvegarde...";
+  try {
+    const s = await getDocs(query(collection(db, "devis"), orderBy("creeLe", "desc")));
+    const liste = [];
+    s.forEach(function (x) { liste.push(Object.assign({ id: x.id }, x.data())); });
+    const contenu = {
+      sauvegardeLe: new Date().toISOString(),
+      entreprise: reglages,
+      nombreDevis: liste.length,
+      devis: liste
+    };
+    const blob = new Blob([JSON.stringify(contenu, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "sauvegarde-devis-" + new Date().toISOString().slice(0, 10) + ".json";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
+    msg.className = "ok";
+    msg.textContent = "Sauvegarde téléchargée ✔ (" + liste.length + " devis). Cherche le fichier dans « Téléchargements ».";
   } catch (e) {
     msg.className = "err";
     msg.textContent = "Erreur : " + (e.code || e.message);
@@ -649,6 +683,7 @@ document.addEventListener("click", function (ev) {
   else if (t.dataset.calc) proposerQuantites();
   else if (t.dataset.save) sauverDevis();
   else if (t.dataset.saveparam) sauverParam();
+  else if (t.dataset.backup) sauvegarder();
   else if (t.dataset.apercu) showPage("apercu");
   else if (t.dataset.retour) showPage("devis");
   else if (t.dataset.print) window.print();
@@ -715,4 +750,4 @@ if (jeton) {
 }
 </script>
 </body>
- </html>
+   </html>
