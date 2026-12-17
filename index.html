@@ -30,6 +30,7 @@
   button.small { width: auto; margin: 0; padding: 8px 12px; font-size: 14px; background: #3d5a8c; }
   button.add { background: #2e7d5b; }
   button.del { background: #b3261e; margin-top: 6px; padding: 8px; font-size: 14px; }
+  button.suppr { background: #b3261e; margin-top: 28px; }
   button.preset { width: auto; display: inline-block; margin: 4px 4px 0 0; padding: 8px 10px; font-size: 14px; background: #2e7d5b; }
   button.calc { background: #c77d0a; }
   button.wa { background: #1fa855; }
@@ -119,7 +120,7 @@
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, getDoc, setDoc, collection, getDocs, query, orderBy } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, getDoc, setDoc, deleteDoc, collection, getDocs, query, orderBy } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyBVdky188EtSkEBRi3roO8x2fbJ2ti9YNA",
@@ -277,6 +278,9 @@ function renderDevis() {
   h += '<section><h3>Totaux</h3><div id="totaux"></div></section>';
   h += '<button data-save="1">Enregistrer le devis</button><p id="msgDevis"></p>';
   h += '<button class="wa" data-apercu="1">Voir le devis (PDF / WhatsApp / lien client)</button>';
+  if (d.id) {
+    h += '<button class="suppr" data-supprimer="1">Supprimer ce devis</button><p id="msgSuppr"></p>';
+  }
   $("pgDevis").innerHTML = h;
   updateTotals();
 }
@@ -536,6 +540,30 @@ async function sauverDevis() {
   }
 }
 
+async function supprimerDevis() {
+  const msg = $("msgSuppr");
+  if (!devis.id) return;
+  if (!navigator.onLine) {
+    msg.className = "err";
+    msg.textContent = "Il faut internet pour supprimer un devis.";
+    return;
+  }
+  const nom = (devis.client && devis.client.nom) || "sans nom";
+  if (!confirm("Supprimer définitivement le devis " + (devis.numero || "") + " (" + nom + ") ? Cette action ne peut pas être annulée.")) return;
+  msg.className = "";
+  msg.textContent = "Suppression...";
+  try {
+    if (devis.token) await deleteDoc(doc(db, "partages", devis.token));
+    await deleteDoc(doc(db, "devis", devis.id));
+    devis = nouveauDevis();
+    renderDevis();
+    showPage("liste");
+  } catch (e) {
+    msg.className = "err";
+    msg.textContent = "Erreur : " + (e.code || e.message);
+  }
+}
+
 async function chargerListe() {
   $("pgListe").innerHTML = "<h2>Mes devis</h2><p>Chargement...</p>";
   try {
@@ -752,6 +780,7 @@ document.addEventListener("click", function (ev) {
   else if (t.dataset.delj !== undefined) { devis.mo.splice(Number(t.dataset.delj), 1); renderDevis(); }
   else if (t.dataset.calc) proposerQuantites();
   else if (t.dataset.save) sauverDevis();
+  else if (t.dataset.supprimer) supprimerDevis();
   else if (t.dataset.saveparam) sauverParam();
   else if (t.dataset.backup) sauvegarder();
   else if (t.dataset.csv) tableauDevis();
@@ -821,4 +850,4 @@ if (jeton) {
 }
 </script>
 </body>
-               </html>
+   </html>
