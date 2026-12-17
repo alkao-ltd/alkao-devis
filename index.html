@@ -12,7 +12,8 @@
   * { box-sizing: border-box; }
   body { margin: 0; font-family: Arial, sans-serif; background: #f2f4f8; color: #1b2330; }
   .hidden { display: none; }
-  header { background: #12305c; color: #fff; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; }
+  header { background: #12305c; color: #fff; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .etat { background: #c77d0a; color: #fff; font-size: 12px; padding: 4px 8px; border-radius: 6px; }
   nav { display: flex; gap: 6px; padding: 8px 12px; background: #fff; border-bottom: 1px solid #dde2ec; }
   nav button { flex: 1; margin: 0; padding: 10px 4px; font-size: 14px; background: #e6ebf4; color: #12305c; }
   nav button.actif { background: #12305c; color: #fff; }
@@ -85,6 +86,7 @@
 <div id="app" class="hidden">
   <header>
     <b>ALKAO STAFF PRO</b>
+    <span id="etat" class="etat hidden">Hors connexion</span>
     <button id="btnOut" class="small">Déconnexion</button>
   </header>
   <nav>
@@ -103,7 +105,7 @@
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, collection, getDocs, query, orderBy } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, getDoc, setDoc, collection, getDocs, query, orderBy } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyBVdky188EtSkEBRi3roO8x2fbJ2ti9YNA",
@@ -116,8 +118,21 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
-const db = getFirestore(app);
+const db = initializeFirestore(app, {
+  localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
+});
 const $ = function (id) { return document.getElementById(id); };
+
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js").catch(function () {});
+}
+
+function majEtat() {
+  $("etat").classList.toggle("hidden", navigator.onLine);
+}
+window.addEventListener("online", majEtat);
+window.addEventListener("offline", majEtat);
+majEtat();
 
 const RATIOS = {
   m2: { "Plâtre": 0.4, "Fibre": 0.8, "Pointes d'acier": 0.2, "Clou": 0.1, "Graisse": 200 },
@@ -402,10 +417,14 @@ async function sauverDevis() {
     devis.totalMainOeuvre = c.mo;
     devis.total = c.total;
     devis.acompte = c.acompte;
-    await setDoc(ref, devis);
+    const enLigne = navigator.onLine;
+    const p = setDoc(ref, devis);
+    if (enLigne) { await p; } else { p.catch(function () {}); }
     renderDevis();
     $("msgDevis").className = "ok";
-    $("msgDevis").textContent = "Devis enregistré ✔";
+    $("msgDevis").textContent = enLigne
+      ? "Devis enregistré ✔"
+      : "Devis enregistré sur le téléphone ✔ Il sera envoyé dès que la connexion revient.";
   } catch (e) {
     msg.className = "err";
     msg.textContent = "Erreur : " + (e.code || e.message);
@@ -466,9 +485,11 @@ async function sauverParam() {
   msg.className = "";
   msg.textContent = "Enregistrement...";
   try {
-    await setDoc(doc(db, "settings", "main"), { entreprise: reglages });
+    const enLigne = navigator.onLine;
+    const p = setDoc(doc(db, "settings", "main"), { entreprise: reglages });
+    if (enLigne) { await p; } else { p.catch(function () {}); }
     msg.className = "ok";
-    msg.textContent = "Enregistré ✔";
+    msg.textContent = enLigne ? "Enregistré ✔" : "Enregistré sur le téléphone ✔ Envoyé dès que la connexion revient.";
     updateTotals();
   } catch (e) {
     msg.className = "err";
@@ -571,4 +592,4 @@ onAuthStateChanged(auth, function (user) {
 });
 </script>
 </body>
-   </html>
+ </html>
