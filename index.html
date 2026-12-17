@@ -575,8 +575,11 @@ function renderParam() {
     '<label>Acompte (%)</label><input data-r="acompte" inputmode="decimal" value="' + esc(r.acompte) + '">' +
     '<label>Validité du devis (jours)</label><input data-r="validite" inputmode="decimal" value="' + esc(r.validite) + '">' +
     '</section><button data-saveparam="1">Enregistrer</button><p id="msgParam"></p>' +
-    '<section style="margin-top:24px"><h3>Sauvegarde</h3>' +
-    '<p class="hint">Télécharge tous tes devis et tes réglages dans un seul fichier. Garde-le en lieu sûr (WhatsApp, Drive...). Fais-le de temps en temps.</p>' +
+    '<section style="margin-top:24px"><h3>Mes devis en tableau</h3>' +
+    '<p class="hint">Un fichier avec une ligne par devis (client, chantier, totaux). Tu l\'ouvres comme un tableau Excel ou Google Sheets.</p>' +
+    '<button class="calc" data-csv="1">Télécharger le tableau de mes devis</button><p id="msgCsv"></p></section>' +
+    '<section><h3>Copie de secours</h3>' +
+    '<p class="hint">Un fichier complet de tous tes devis, pour les retrouver si un jour tu perds ton compte. Il n\'est pas fait pour être lu. Garde-le en lieu sûr (WhatsApp, Drive...).</p>' +
     '<button class="gris" data-backup="1">Sauvegarder mes devis</button><p id="msgBackup"></p></section>';
 }
 
@@ -597,6 +600,18 @@ async function sauverParam() {
   }
 }
 
+function telechargerFichier(nom, contenu, type) {
+  const blob = new Blob([contenu], { type: type });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = nom;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
+}
+
 async function sauvegarder() {
   const msg = $("msgBackup");
   msg.className = "";
@@ -611,17 +626,46 @@ async function sauvegarder() {
       nombreDevis: liste.length,
       devis: liste
     };
-    const blob = new Blob([JSON.stringify(contenu, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "sauvegarde-devis-" + new Date().toISOString().slice(0, 10) + ".json";
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
+    telechargerFichier("sauvegarde-devis-" + new Date().toISOString().slice(0, 10) + ".json", JSON.stringify(contenu, null, 2), "application/json");
     msg.className = "ok";
     msg.textContent = "Sauvegarde téléchargée ✔ (" + liste.length + " devis). Cherche le fichier dans « Téléchargements ».";
+  } catch (e) {
+    msg.className = "err";
+    msg.textContent = "Erreur : " + (e.code || e.message);
+  }
+}
+
+function celluleCsv(v) {
+  return '"' + String(v === undefined || v === null ? "" : v).replace(/"/g, '""').replace(/\r?\n/g, " ") + '"';
+}
+
+async function tableauDevis() {
+  const msg = $("msgCsv");
+  msg.className = "";
+  msg.textContent = "Préparation du tableau...";
+  try {
+    const s = await getDocs(query(collection(db, "devis"), orderBy("creeLe", "desc")));
+    const entetes = ["Numéro", "Date", "Client", "Téléphone client", "Adresse du chantier", "Support", "Total des matériaux (FCFA)", "Main-d'œuvre (FCFA)", "Remise (FCFA)", "Total global (FCFA)", "Acompte (FCFA)", "Reste à payer (FCFA)", "Durée des travaux", "Remarques"];
+    const lignesCsv = [entetes.map(celluleCsv).join(";")];
+    let n = 0;
+    s.forEach(function (x) {
+      const d = x.data();
+      d.lignes = d.lignes || [];
+      d.mo = d.mo || [];
+      const cl = d.client || {};
+      const c = calcDe(d, reglages);
+      const date = d.creeLe ? new Date(d.creeLe).toLocaleDateString("fr-FR") : "";
+      lignesCsv.push([
+        d.numero, date, cl.nom, cl.tel, cl.adresse, d.support,
+        Math.round(c.totalMat), Math.round(c.mo), Math.round(d.remise || 0),
+        Math.round(c.total), Math.round(c.acompte), Math.round(c.reste),
+        d.duree, d.notes
+      ].map(celluleCsv).join(";"));
+      n++;
+    });
+    telechargerFichier("tableau-devis-" + new Date().toISOString().slice(0, 10) + ".csv", "\uFEFF" + lignesCsv.join("\r\n"), "text/csv;charset=utf-8");
+    msg.className = "ok";
+    msg.textContent = "Tableau téléchargé ✔ (" + n + " devis). Cherche le fichier dans « Téléchargements ».";
   } catch (e) {
     msg.className = "err";
     msg.textContent = "Erreur : " + (e.code || e.message);
@@ -684,6 +728,7 @@ document.addEventListener("click", function (ev) {
   else if (t.dataset.save) sauverDevis();
   else if (t.dataset.saveparam) sauverParam();
   else if (t.dataset.backup) sauvegarder();
+  else if (t.dataset.csv) tableauDevis();
   else if (t.dataset.apercu) showPage("apercu");
   else if (t.dataset.retour) showPage("devis");
   else if (t.dataset.print) window.print();
@@ -750,4 +795,4 @@ if (jeton) {
 }
 </script>
 </body>
-   </html>
+ </html>
