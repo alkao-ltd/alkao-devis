@@ -200,10 +200,16 @@ function calcDe(d, r) {
   const remise = d.remise || 0;
   const totalMat = mat + transport;
   const total = totalMat + mo - remise;
-  const acompte = total * r.acompte / 100;
-  return { mat: mat, mo: mo, totalMat: totalMat, total: total, acompte: acompte, reste: total - acompte };
+  const surMO = mo > 0;
+  const baseAcompte = surMO ? Math.max(mo - remise, 0) : total;
+  const acompte = baseAcompte * r.acompte / 100;
+  return { mat: mat, mo: mo, totalMat: totalMat, total: total, surMO: surMO, baseAcompte: baseAcompte, acompte: acompte, reste: total - acompte };
 }
 function calc() { return calcDe(devis, reglages); }
+
+function libAcompte(c, r) {
+  return "Acompte (" + r.acompte + " % " + (c.surMO ? "de la main-d'œuvre" : "du total") + ")";
+}
 
 function lignesHTML(arr, cle, ltPrefix) {
   let h = "";
@@ -257,7 +263,7 @@ function renderDevis() {
   h += '<button class="add" data-add="1">+ Ajouter une ligne vide</button></section>';
 
   h += "<section><h3>Main-d'œuvre</h3>" +
-    '<div class="hint">Quantité = m² (ou mètres) du chantier. Prix = prix d\'un m² (ou d\'un mètre).</div>';
+    '<div class="hint">Quantité = m² (ou mètres) du chantier. Prix = prix d\'un m² (ou d\'un mètre). Avec une main-d\'œuvre, l\'acompte se calcule sur la main-d\'œuvre seulement.</div>';
   Object.keys(MO_DEF).forEach(function (k) { h += '<button class="preset" data-presetmo="' + k + '">+ ' + esc(MO_DEF[k].bouton) + "</button>"; });
   h += lignesHTML(d.mo, "j", "ltm-");
   h += '<button class="add" data-addmo="1">+ Ajouter une ligne vide</button></section>';
@@ -305,7 +311,7 @@ function updateTotals() {
     '<div class="ligne-tot"><span>Main-d\'œuvre</span><span>' + money(c.mo) + "</span></div>" +
     '<div class="ligne-tot"><span>Remise</span><span>- ' + money(devis.remise) + "</span></div>" +
     '<div class="ligne-tot grand"><span>TOTAL GLOBAL</span><span>' + money(c.total) + "</span></div>" +
-    '<div class="ligne-tot"><span>Acompte (' + reglages.acompte + " %)</span><span>" + money(c.acompte) + "</span></div>" +
+    '<div class="ligne-tot"><span>' + libAcompte(c, reglages) + "</span><span>" + money(c.acompte) + "</span></div>" +
     '<div class="ligne-tot"><span>Reste à payer</span><span>' + money(c.reste) + "</span></div>" +
     '<p class="hint">Devis valable ' + reglages.validite + " jours.</p>";
 }
@@ -379,13 +385,13 @@ function docHTML(d, r) {
   h += "<table>";
   if (remise > 0) h += '<tr><td>Remise</td><td class="d">- ' + money(remise) + "</td></tr>";
   h += '<tr class="glob"><td>TOTAL GLOBAL</td><td class="d">' + money(c.total) + "</td></tr>" +
-    "<tr><td>Acompte (" + r.acompte + ' %)</td><td class="d">' + money(c.acompte) + "</td></tr>" +
+    "<tr><td>" + libAcompte(c, r) + '</td><td class="d">' + money(c.acompte) + "</td></tr>" +
     "<tr><td>Reste à payer</td><td class=\"d\">" + money(c.reste) + "</td></tr></table>";
 
   h += '<div class="bas"><h4>Conditions</h4>';
   if (d.duree) h += "<div>Durée des travaux : " + esc(d.duree) + "</div>";
   h += "<div>Devis valable " + r.validite + " jours.</div>";
-  h += "<div>Acompte de " + r.acompte + " % à la commande.</div>";
+  h += "<div>Acompte de " + r.acompte + " % " + (c.surMO ? "sur la main-d'œuvre" : "sur le montant total") + " à la commande.</div>";
   h += "<div>Paiement : Mobile Money" + (r.momo ? " au " + esc(r.momo) : "") + " ou espèces.</div>";
   if (d.notes) h += "<div>Remarques : " + esc(d.notes) + "</div>";
   h += "</div></div>";
@@ -493,7 +499,7 @@ function envoyerWhatsApp() {
     "Main-d'œuvre : " + money(c.mo) + "\n";
   if (d.remise > 0) t += "Remise : - " + money(d.remise) + "\n";
   t += "TOTAL GLOBAL : " + money(c.total) + "\n" +
-    "Acompte (" + reglages.acompte + " %) : " + money(c.acompte) + "\n";
+    libAcompte(c, reglages) + " : " + money(c.acompte) + "\n";
   if (d.duree) t += "Durée des travaux : " + d.duree + "\n";
   t += "Devis valable " + reglages.validite + " jours.\n";
   if (reglages.momo) t += "Paiement Mobile Money : " + reglages.momo + "\n";
@@ -874,4 +880,4 @@ if (jeton) {
 }
 </script>
 </body>
- </html>
+</html>
