@@ -4,82 +4,173 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ALKAO STAFF PRO - Devis</title>
-<meta name="theme-color" content="#12305c">
+<meta name="theme-color" content="#0b0b0c">
 <link rel="icon" type="image/png" sizes="192x192" href="icone-192.png">
 <link rel="icon" type="image/png" sizes="512x512" href="icone-512.png">
 <link rel="apple-touch-icon" href="icone-512.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
+  :root {
+    --or: #d4a537;
+    --or-clair: #f1d27a;
+    --noir: #0b0b0c;
+    --carte: #16161a;
+    --champ: #0f0f12;
+    --ligne: #2a2a30;
+    --texte: #ece8de;
+    --doux: #a8a296;
+    --vert: #1fa855;
+    --rouge: #d64545;
+    color-scheme: dark;
+  }
   * { box-sizing: border-box; }
-  body { margin: 0; font-family: Arial, sans-serif; background: #f2f4f8; color: #1b2330; }
+  body {
+    margin: 0;
+    font-family: "Poppins", "Segoe UI", Roboto, Arial, sans-serif;
+    background: radial-gradient(ellipse at 50% -10%, rgba(212,165,55,.16), rgba(11,11,12,0) 55%), var(--noir);
+    color: var(--texte);
+    line-height: 1.5;
+    min-height: 100vh;
+  }
   .hidden { display: none; }
-  header { background: #12305c; color: #fff; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+
+  header {
+    background: #111114;
+    border-bottom: 1px solid rgba(212,165,55,.4);
+    padding: 10px 14px;
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  }
+  .marque { display: flex; align-items: center; gap: 10px; }
+  .marque img.mini { width: 40px; height: 40px; border-radius: 10px; border: 1px solid rgba(212,165,55,.5); object-fit: cover; }
+  .marque b {
+    font-size: 15px; letter-spacing: .5px;
+    background: linear-gradient(90deg, var(--or-clair), var(--or));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
   .etat { background: #c77d0a; color: #fff; font-size: 12px; padding: 4px 8px; border-radius: 6px; }
-  nav { display: flex; gap: 6px; padding: 8px 12px; background: #fff; border-bottom: 1px solid #dde2ec; }
-  nav button { flex: 1; margin: 0; padding: 10px 4px; font-size: 14px; background: #e6ebf4; color: #12305c; }
-  nav button.actif { background: #12305c; color: #fff; }
+
+  nav {
+    position: sticky; top: 0; z-index: 5;
+    display: flex; gap: 6px; padding: 8px 12px;
+    background: rgba(14,14,16,.96); border-bottom: 1px solid var(--ligne);
+  }
+  nav button {
+    flex: 1; margin: 0; padding: 10px 4px; font-size: 13px; font-weight: 500;
+    background: #1b1b20; color: var(--doux); border: 1px solid var(--ligne); box-shadow: none;
+  }
+  nav button.actif {
+    background: linear-gradient(90deg, var(--or-clair), var(--or));
+    color: #1a1405; border-color: transparent; font-weight: 600;
+  }
+
   main { padding: 16px; max-width: 700px; margin: 0 auto; }
   #client { max-width: 700px; margin: 0 auto; padding: 16px; }
-  .box { max-width: 380px; margin: 60px auto; background: #fff; padding: 24px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,.1); }
-  h1 { font-size: 22px; margin: 0 0 6px; color: #12305c; }
-  h2 { font-size: 20px; color: #12305c; }
-  h3 { font-size: 17px; margin: 0 0 4px; color: #12305c; }
-  section { background: #fff; border-radius: 12px; padding: 16px; margin-bottom: 16px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
-  label { display: block; font-size: 13px; color: #55607a; margin: 10px 0 4px; }
-  input, select, textarea { width: 100%; padding: 10px; font-size: 16px; border: 1px solid #c3cad8; border-radius: 8px; background: #fff; font-family: Arial, sans-serif; }
-  button { padding: 12px 16px; font-size: 16px; border: 0; border-radius: 8px; background: #12305c; color: #fff; width: 100%; margin-top: 12px; }
-  button.small { width: auto; margin: 0; padding: 8px 12px; font-size: 14px; background: #3d5a8c; }
-  button.add { background: #2e7d5b; }
-  button.del { background: #b3261e; margin-top: 6px; padding: 8px; font-size: 14px; }
-  button.suppr { background: #b3261e; margin-top: 28px; }
-  button.preset { width: auto; display: inline-block; margin: 4px 4px 0 0; padding: 8px 10px; font-size: 14px; background: #2e7d5b; }
-  button.calc { background: #c77d0a; }
-  button.wa { background: #1fa855; }
-  button.gris { background: #6b7690; }
-  .item { border-top: 1px solid #e2e6ee; padding: 10px 0; }
+
+  .box {
+    max-width: 380px; margin: 50px auto; padding: 26px;
+    background: var(--carte); border: 1px solid rgba(212,165,55,.45); border-radius: 18px;
+    box-shadow: 0 10px 40px rgba(212,165,55,.12);
+  }
+  .box h1 {
+    text-align: center;
+    background: linear-gradient(90deg, var(--or-clair), var(--or));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .box p { color: var(--doux); text-align: center; margin: 0 0 10px; }
+
+  h1 { font-size: 22px; margin: 0 0 6px; color: var(--or-clair); font-weight: 700; }
+  h2 { font-size: 20px; color: var(--or-clair); font-weight: 600; margin: 6px 0 12px; }
+  h3 { font-size: 16px; margin: 0 0 6px; color: var(--or); font-weight: 600; letter-spacing: .3px; }
+
+  section {
+    background: var(--carte); border: 1px solid var(--ligne); border-left: 3px solid var(--or);
+    border-radius: 14px; padding: 16px; margin-bottom: 16px;
+  }
+
+  label { display: block; font-size: 12.5px; color: var(--doux); margin: 12px 0 5px; font-weight: 500; }
+  input, select, textarea {
+    width: 100%; padding: 12px; font-size: 16px; font-family: inherit;
+    color: var(--texte); background: var(--champ); border: 1px solid var(--ligne); border-radius: 10px;
+  }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--or); box-shadow: 0 0 0 2px rgba(212,165,55,.18); }
+  input::placeholder, textarea::placeholder { color: #5f5b52; }
+
+  button {
+    padding: 13px 16px; font-size: 15px; font-weight: 600; font-family: inherit;
+    border: 0; border-radius: 12px; width: 100%; margin-top: 12px; cursor: pointer;
+    background: linear-gradient(90deg, var(--or-clair), var(--or)); color: #1a1405;
+    box-shadow: 0 4px 14px rgba(212,165,55,.2);
+  }
+  button:active { transform: scale(.98); }
+  button.small {
+    width: auto; margin: 0; padding: 8px 14px; font-size: 13px;
+    background: transparent; color: var(--or-clair); border: 1.5px solid var(--or); box-shadow: none;
+  }
+  button.add { background: transparent; color: #6ee7a0; border: 1.5px dashed #2e8f5b; box-shadow: none; }
+  button.del { background: rgba(214,69,69,.14); color: #ff8a80; border: 1px solid rgba(214,69,69,.5); margin-top: 8px; padding: 9px; font-size: 13px; box-shadow: none; }
+  button.suppr { background: linear-gradient(90deg, #e25757, var(--rouge)); color: #fff; margin-top: 28px; box-shadow: 0 4px 14px rgba(214,69,69,.25); }
+  button.preset {
+    width: auto; display: inline-block; margin: 6px 6px 0 0; padding: 8px 12px; font-size: 13px; font-weight: 500;
+    background: rgba(31,168,85,.15); color: #7ef0ae; border: 1px solid rgba(31,168,85,.55); box-shadow: none;
+  }
+  button.calc { background: linear-gradient(90deg, #f0a43a, #d9822b); color: #1a1405; box-shadow: 0 4px 14px rgba(217,130,43,.25); }
+  button.wa { background: linear-gradient(90deg, #2bc76a, var(--vert)); color: #fff; box-shadow: 0 4px 14px rgba(31,168,85,.25); }
+  button.gris { background: #2a2a31; color: var(--texte); border: 1px solid #3a3a43; box-shadow: none; }
+
+  .item { border-top: 1px solid var(--ligne); padding: 12px 0 8px; }
   .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
   .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .hint { font-size: 13px; color: #55607a; margin-bottom: 6px; }
-  .lt { font-weight: bold; color: #12305c; margin-top: 6px; }
-  .ligne-tot { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #eef0f5; }
-  .sous { font-weight: bold; background: #eef3fb; padding: 8px 6px; }
-  .grand { font-size: 18px; font-weight: bold; color: #12305c; background: #e2ecfa; padding: 10px 6px; }
-  .err { color: #b3261e; }
-  .ok { color: #2e7d5b; font-weight: bold; }
+  .hint { font-size: 12.5px; color: var(--doux); margin: 6px 0; }
+  .lt { font-weight: 600; color: var(--or-clair); margin-top: 8px; font-size: 14px; }
+  .ligne-tot { display: flex; justify-content: space-between; gap: 10px; padding: 8px 4px; border-bottom: 1px solid var(--ligne); font-size: 14px; }
+  .sous { font-weight: 600; background: rgba(212,165,55,.12); color: var(--or-clair); padding: 10px 8px; border-radius: 8px; border-bottom: 0; margin: 4px 0; }
+  .grand {
+    font-size: 17px; font-weight: 700; color: #1a1405; border-bottom: 0; border-radius: 10px;
+    background: linear-gradient(90deg, var(--or-clair), var(--or)); padding: 12px 10px; margin: 6px 0;
+  }
+  .err { color: #ff8a80; }
+  .ok { color: #6ee7a0; font-weight: 600; }
   .lienbox { margin-top: 10px; }
   .lienbox input { margin-bottom: 8px; font-size: 14px; }
 
-  .tableau { overflow-x: auto; background: #fff; border-radius: 12px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+  .tableau { overflow-x: auto; background: var(--carte); border: 1px solid var(--ligne); border-radius: 14px; }
   table.liste { width: 100%; border-collapse: collapse; font-size: 13px; }
-  table.liste th { background: #e2ecfa; color: #12305c; text-align: left; padding: 10px 8px; white-space: nowrap; }
-  table.liste td { padding: 10px 8px; border-bottom: 1px solid #eef0f5; }
+  table.liste th { background: #1d1d22; color: var(--or-clair); text-align: left; padding: 11px 9px; white-space: nowrap; font-weight: 600; }
+  table.liste td { padding: 11px 9px; border-bottom: 1px solid var(--ligne); }
   table.liste td.d { text-align: right; white-space: nowrap; }
   table.liste td.nw { white-space: nowrap; }
   table.liste tr[data-open] { cursor: pointer; }
-  table.liste tr[data-open]:active { background: #eef3fb; }
+  table.liste tr[data-open]:active { background: #1d1d22; }
 
-  .doc { background: #fff; padding: 16px; border-radius: 12px; font-size: 14px; color: #000; }
-  .doc .entete { display: flex; align-items: center; gap: 12px; border-bottom: 3px solid #12305c; padding-bottom: 10px; margin-bottom: 12px; }
-  .doc .logo { height: 96px; width: 96px; }
-  .doc .nom { font-size: 20px; font-weight: bold; color: #12305c; }
-  .doc h2 { margin: 8px 0; text-align: center; }
+  .doc {
+    background: #fff; padding: 16px; border-radius: 14px; font-size: 14px; color: #000;
+    border-top: 5px solid var(--or);
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  .doc * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .doc .entete { display: flex; align-items: center; gap: 12px; border-bottom: 3px solid var(--or); padding-bottom: 10px; margin-bottom: 12px; }
+  .doc .logo { height: 96px; width: 96px; border-radius: 10px; }
+  .doc .nom { font-size: 20px; font-weight: 700; color: #111; }
+  .doc h2 { margin: 8px 0; text-align: center; color: #111; letter-spacing: 1px; }
   .doc table { width: 100%; border-collapse: collapse; margin: 8px 0 12px; }
-  .doc th, .doc td { border: 1px solid #9aa5bb; padding: 5px 6px; text-align: left; font-size: 13px; }
-  .doc th { background: #e2ecfa; }
+  .doc th, .doc td { border: 1px solid #cfc6ad; padding: 5px 6px; text-align: left; font-size: 13px; }
+  .doc th { background: #f6edd0; color: #111; }
   .doc td.d { text-align: right; }
-  .doc tr.tot td { font-weight: bold; background: #eef3fb; }
-  .doc tr.glob td { font-weight: bold; background: #cfe0f7; font-size: 15px; }
+  .doc tr.tot td { font-weight: 700; background: #faf4e0; }
+  .doc tr.glob td { font-weight: 700; background: #f1d27a; font-size: 15px; }
   .doc .bas { margin-top: 12px; }
-  .doc h4 { margin: 10px 0 4px; color: #12305c; }
+  .doc h4 { margin: 10px 0 4px; color: #8a6a12; }
 
   @media print {
     header, nav, .noprint { display: none !important; }
-    body { background: #fff; }
+    html, body { background: #fff !important; color: #000; }
     main { padding: 0; max-width: none; }
     #client { padding: 0; max-width: none; }
     #pgDevis, #pgListe, #pgParam { display: none !important; }
     #pgApercu { display: block !important; }
-    .doc { padding: 0; border-radius: 0; }
-    .doc .logo { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .doc { padding: 0; border-radius: 0; border-top: 0; }
   }
 </style>
 </head>
@@ -88,7 +179,7 @@
 <div id="client" class="hidden"><p>Chargement du devis...</p></div>
 
 <div id="login" class="box hidden">
-  <img src="logo-alkao.png" alt="" style="display:block;width:150px;height:150px;margin:0 auto 12px;border-radius:12px;" onerror="this.remove()">
+  <img src="logo-alkao.png" alt="" style="display:block;width:150px;height:150px;margin:0 auto 14px;border-radius:16px;border:1px solid rgba(212,165,55,.5);" onerror="this.remove()">
   <h1>ALKAO STAFF PRO</h1>
   <p>Connexion</p>
   <input id="email" type="email" placeholder="Adresse e-mail" autocomplete="username">
@@ -100,14 +191,17 @@
 
 <div id="app" class="hidden">
   <header>
-    <b>ALKAO STAFF PRO</b>
+    <div class="marque">
+      <img class="mini" src="logo-alkao.png" alt="" onerror="this.remove()">
+      <b>ALKAO STAFF PRO</b>
+    </div>
     <span id="etat" class="etat hidden">Hors connexion</span>
     <button id="btnOut" class="small">Déconnexion</button>
   </header>
   <nav>
-    <button data-nav="devis">Devis</button>
-    <button data-nav="liste">Mes devis</button>
-    <button data-nav="param">Paramètres</button>
+    <button data-nav="devis">📝 Devis</button>
+    <button data-nav="liste">📋 Mes devis</button>
+    <button data-nav="param">⚙️ Paramètres</button>
   </nav>
   <main>
     <div id="pgDevis"></div>
@@ -657,8 +751,8 @@ function renderParam() {
     '<label>Numéro Mobile Money (paiement)</label><input data-r="momo" inputmode="tel" value="' + esc(r.momo) + '">' +
     '<label>Acompte (%)</label><input data-r="acompte" inputmode="decimal" value="' + esc(r.acompte) + '">' +
     '<label>Validité du devis (jours)</label><input data-r="validite" inputmode="decimal" value="' + esc(r.validite) + '">' +
-    '</section><button data-saveparam="1">Enregistrer</button><p id="msgParam"></p>' +
-    '<section style="margin-top:24px"><h3>Mes devis en tableau (fichier)</h3>' +
+    '<button data-saveparam="1">Enregistrer</button><p id="msgParam"></p></section>' +
+    '<section><h3>Mes devis en tableau (fichier)</h3>' +
     '<p class="hint">Un fichier avec une ligne par devis, à ouvrir dans Excel ou Google Sheets. Tu peux aussi voir le tableau directement dans « Mes devis ».</p>' +
     '<button class="calc" data-csv="1">Télécharger le tableau de mes devis</button><p id="msgCsv"></p></section>' +
     '<section><h3>Copie de secours</h3>' +
