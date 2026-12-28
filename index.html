@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Devis</title>
+<title>ALKAO STAFF PRO - Devis</title>
 <meta name="theme-color" content="#0b0b0c">
 <link rel="icon" type="image/png" sizes="192x192" href="icone-192.png">
 <link rel="icon" type="image/png" sizes="512x512" href="icone-512.png">
@@ -13,8 +13,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root {
-    --or: #3f7fe0;
-    --or-clair: #8db8ff;
+    --or: #d4a537;
+    --or-clair: #f1d27a;
     --noir: #0b0b0c;
     --carte: #16161a;
     --champ: #0f0f12;
@@ -29,7 +29,7 @@
   body {
     margin: 0;
     font-family: "Poppins", "Segoe UI", Roboto, Arial, sans-serif;
-    background: radial-gradient(ellipse at 50% -10%, rgba(63,127,224,.16), rgba(11,11,12,0) 55%), var(--noir);
+    background: radial-gradient(ellipse at 50% -10%, rgba(212,165,55,.16), rgba(11,11,12,0) 55%), var(--noir);
     color: var(--texte);
     line-height: 1.5;
     min-height: 100vh;
@@ -38,12 +38,12 @@
 
   header {
     background: #111114;
-    border-bottom: 1px solid rgba(63,127,224,.4);
+    border-bottom: 1px solid rgba(212,165,55,.4);
     padding: 10px 14px;
     display: flex; justify-content: space-between; align-items: center; gap: 8px;
   }
   .marque { display: flex; align-items: center; gap: 10px; }
-  .marque img.mini { width: 40px; height: 40px; border-radius: 10px; border: 1px solid rgba(63,127,224,.5); object-fit: cover; }
+  .marque img.mini { width: 40px; height: 40px; border-radius: 10px; border: 1px solid rgba(212,165,55,.5); object-fit: cover; }
   .marque b {
     font-size: 15px; letter-spacing: .5px;
     background: linear-gradient(90deg, var(--or-clair), var(--or));
@@ -61,8 +61,8 @@
     background: #1b1b20; color: var(--doux); border: 1px solid var(--ligne); box-shadow: none;
   }
   nav button.actif {
-    background: linear-gradient(90deg, #4f8ff0, #2f6fe0);
-    color: #fff; border-color: transparent; font-weight: 600;
+    background: linear-gradient(90deg, var(--or-clair), var(--or));
+    color: #1a1405; border-color: transparent; font-weight: 600;
   }
 
   main { padding: 16px; max-width: 700px; margin: 0 auto; }
@@ -70,8 +70,8 @@
 
   .box {
     max-width: 380px; margin: 50px auto; padding: 26px;
-    background: var(--carte); border: 1px solid rgba(63,127,224,.45); border-radius: 18px;
-    box-shadow: 0 10px 40px rgba(63,127,224,.12);
+    background: var(--carte); border: 1px solid rgba(212,165,55,.45); border-radius: 18px;
+    box-shadow: 0 10px 40px rgba(212,165,55,.12);
   }
   .box h1 {
     text-align: center;
@@ -94,14 +94,14 @@
     width: 100%; padding: 12px; font-size: 16px; font-family: inherit;
     color: var(--texte); background: var(--champ); border: 1px solid var(--ligne); border-radius: 10px;
   }
-  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--or); box-shadow: 0 0 0 2px rgba(63,127,224,.18); }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--or); box-shadow: 0 0 0 2px rgba(212,165,55,.18); }
   input::placeholder, textarea::placeholder { color: #5f5b52; }
 
   button {
     padding: 13px 16px; font-size: 15px; font-weight: 600; font-family: inherit;
     border: 0; border-radius: 12px; width: 100%; margin-top: 12px; cursor: pointer;
-    background: linear-gradient(90deg, #4f8ff0, #2f6fe0); color: #fff;
-    box-shadow: 0 4px 14px rgba(63,127,224,.2);
+    background: linear-gradient(90deg, var(--or-clair), var(--or)); color: #1a1405;
+    box-shadow: 0 4px 14px rgba(212,165,55,.2);
   }
   button:active { transform: scale(.98); }
   button.small {
@@ -115,7 +115,7 @@
     width: auto; display: inline-block; margin: 6px 6px 0 0; padding: 8px 12px; font-size: 13px; font-weight: 500;
     background: rgba(31,168,85,.15); color: #7ef0ae; border: 1px solid rgba(31,168,85,.55); box-shadow: none;
   }
-  button.calc { background: linear-gradient(90deg, #3f7fe0, #2a5fc4); color: #fff; box-shadow: 0 4px 14px rgba(42,95,196,.25); }
+  button.calc { background: linear-gradient(90deg, #f0a43a, #d9822b); color: #1a1405; box-shadow: 0 4px 14px rgba(217,130,43,.25); }
   button.wa { background: linear-gradient(90deg, #2bc76a, var(--vert)); color: #fff; box-shadow: 0 4px 14px rgba(31,168,85,.25); }
   button.gris { background: #2a2a31; color: var(--texte); border: 1px solid #3a3a43; box-shadow: none; }
 
@@ -125,10 +125,10 @@
   .hint { font-size: 12.5px; color: var(--doux); margin: 6px 0; }
   .lt { font-weight: 600; color: var(--or-clair); margin-top: 8px; font-size: 14px; }
   .ligne-tot { display: flex; justify-content: space-between; gap: 10px; padding: 8px 4px; border-bottom: 1px solid var(--ligne); font-size: 14px; }
-  .sous { font-weight: 600; background: rgba(63,127,224,.12); color: var(--or-clair); padding: 10px 8px; border-radius: 8px; border-bottom: 0; margin: 4px 0; }
+  .sous { font-weight: 600; background: rgba(212,165,55,.12); color: var(--or-clair); padding: 10px 8px; border-radius: 8px; border-bottom: 0; margin: 4px 0; }
   .grand {
-    font-size: 17px; font-weight: 700; color: #fff; border-bottom: 0; border-radius: 10px;
-    background: linear-gradient(90deg, #4f8ff0, #2f6fe0); padding: 12px 10px; margin: 6px 0;
+    font-size: 17px; font-weight: 700; color: #1a1405; border-bottom: 0; border-radius: 10px;
+    background: linear-gradient(90deg, var(--or-clair), var(--or)); padding: 12px 10px; margin: 6px 0;
   }
   .err { color: #ff8a80; }
   .ok { color: #6ee7a0; font-weight: 600; }
@@ -155,13 +155,13 @@
   .doc .nom { font-size: 20px; font-weight: 700; color: #111; }
   .doc h2 { margin: 8px 0; text-align: center; color: #111; letter-spacing: 1px; }
   .doc table { width: 100%; border-collapse: collapse; margin: 8px 0 12px; }
-  .doc th, .doc td { border: 1px solid #b9c8e6; padding: 5px 6px; text-align: left; font-size: 13px; }
-  .doc th { background: #e3edff; color: #111; }
+  .doc th, .doc td { border: 1px solid #cfc6ad; padding: 5px 6px; text-align: left; font-size: 13px; }
+  .doc th { background: #f6edd0; color: #111; }
   .doc td.d { text-align: right; }
-  .doc tr.tot td { font-weight: 700; background: #eef4ff; }
-  .doc tr.glob td { font-weight: 700; background: #cfe0ff; font-size: 15px; }
+  .doc tr.tot td { font-weight: 700; background: #faf4e0; }
+  .doc tr.glob td { font-weight: 700; background: #f1d27a; font-size: 15px; }
   .doc .bas { margin-top: 12px; }
-  .doc h4 { margin: 10px 0 4px; color: #1f4fa8; }
+  .doc h4 { margin: 10px 0 4px; color: #8a6a12; }
 
   @media print {
     header, nav, .noprint { display: none !important; }
@@ -179,7 +179,8 @@
 <div id="client" class="hidden"><p>Chargement du devis...</p></div>
 
 <div id="login" class="box hidden">
-  <h1>Application de devis</h1>
+  <img src="logo-alkao.png" alt="" style="display:block;width:150px;height:150px;margin:0 auto 14px;border-radius:16px;border:1px solid rgba(212,165,55,.5);" onerror="this.remove()">
+  <h1>ALKAO STAFF PRO</h1>
   <p>Connexion</p>
   <input id="email" type="email" placeholder="Adresse e-mail" autocomplete="username">
   <label></label>
@@ -191,8 +192,8 @@
 <div id="app" class="hidden">
   <header>
     <div class="marque">
-      <img class="mini hidden" id="hLogo" alt="">
-      <b id="hNom">Devis</b>
+      <img class="mini" src="logo-alkao.png" alt="" onerror="this.remove()">
+      <b>ALKAO STAFF PRO</b>
     </div>
     <span id="etat" class="etat hidden">Hors connexion</span>
     <button id="btnOut" class="small">Déconnexion</button>
@@ -255,61 +256,7 @@ const MO_DEF = {
 };
 const NUM = ["surfaceStaff", "corniche", "rosaces", "surfacePeinture", "transport", "remise"];
 
-const DEFAUT = { nom: "Mon entreprise", tel: "", adresse: "", momo: "", acompte: 50, validite: 15, logo: "" };
-let reglages = Object.assign({}, DEFAUT);
-let uid = null;
-function col(n) { return collection(db, "users", uid, n); }
-function dref(n, id) { return doc(db, "users", uid, n, id); }
-
-function majMarque() {
-  const nom = $("hNom");
-  if (nom) nom.textContent = reglages.nom || "Devis";
-  const lg = $("hLogo");
-  if (lg) {
-    if (reglages.logo) { lg.src = reglages.logo; lg.classList.remove("hidden"); }
-    else { lg.removeAttribute("src"); lg.classList.add("hidden"); }
-  }
-}
-
-function lireLogo(file) {
-  return new Promise(function (ok, ko) {
-    const img = new Image();
-    const url = URL.createObjectURL(file);
-    img.onload = function () {
-      const S = 256;
-      const c = document.createElement("canvas");
-      c.width = S; c.height = S;
-      const x = c.getContext("2d");
-      x.fillStyle = "#ffffff";
-      x.fillRect(0, 0, S, S);
-      const k = Math.min(S / img.width, S / img.height);
-      const w = img.width * k, h = img.height * k;
-      x.drawImage(img, (S - w) / 2, (S - h) / 2, w, h);
-      URL.revokeObjectURL(url);
-      ok(c.toDataURL("image/jpeg", 0.85));
-    };
-    img.onerror = function () { URL.revokeObjectURL(url); ko(new Error("image")); };
-    img.src = url;
-  });
-}
-
-async function migrer() {
-  if (!navigator.onLine) return;
-  const ref = dref("settings", "main");
-  try {
-    const s = await getDoc(ref);
-    if (s.exists()) return;
-  } catch (e) { return; }
-  try {
-    const old = await getDoc(doc(db, "settings", "main"));
-    if (!old.exists()) return;
-    const data = old.data();
-    data.entreprise = Object.assign({ logo: "logo-alkao.png" }, data.entreprise || {});
-    const anciens = await getDocs(collection(db, "devis"));
-    for (const x of anciens.docs) { await setDoc(dref("devis", x.id), x.data()); }
-    await setDoc(ref, data);
-  } catch (e) { /* rien à reprendre */ }
-}
+let reglages = { nom: "ALKAO STAFF PRO", tel: "+228 92 69 41 21", adresse: "Attiégou, Lomé", momo: "", acompte: 50, validite: 15 };
 
 function nouveauDevis() {
   return {
@@ -507,7 +454,7 @@ function docHTML(d, r) {
   const remise = d.remise || 0;
   const date = new Date(d.creeLe || Date.now()).toLocaleDateString("fr-FR");
   let h = '<div class="doc">';
-  h += '<div class="entete">' + (r.logo ? '<img class="logo" src="' + esc(r.logo) + '" alt="">' : "") +
+  h += '<div class="entete"><img class="logo" src="logo-alkao.png" alt="" onerror="this.remove()">' +
     '<div><div class="nom">' + esc(r.nom) + "</div>" +
     "<div>" + esc(r.adresse) + "</div><div>Tél : " + esc(r.tel) + "</div></div></div>";
   h += "<h2>DEVIS" + (d.numero ? " n° " + esc(d.numero) : "") + "</h2>";
@@ -663,7 +610,7 @@ async function sauverDevis() {
   try {
     const c = calc();
     const now = new Date().toISOString();
-    const ref = devis.id ? dref("devis", devis.id) : doc(col("devis"));
+    const ref = devis.id ? doc(db, "devis", devis.id) : doc(collection(db, "devis"));
     if (!devis.id) {
       devis.id = ref.id;
       devis.numero = "D" + now.slice(2, 10).replace(/-/g, "") + "-" + now.slice(11, 16).replace(":", "");
@@ -730,7 +677,7 @@ async function supprimerDevis() {
   msg.textContent = "Suppression...";
   try {
     if (devis.token) await deleteDoc(doc(db, "partages", devis.token));
-    await deleteDoc(dref("devis", devis.id));
+    await deleteDoc(doc(db, "devis", devis.id));
     devis = nouveauDevis();
     renderDevis();
     showPage("liste");
@@ -743,7 +690,7 @@ async function supprimerDevis() {
 async function chargerListe() {
   $("pgListe").innerHTML = "<h2>Mes devis</h2><p>Chargement...</p>";
   try {
-    const s = await getDocs(query(col("devis"), orderBy("creeLe", "desc")));
+    const s = await getDocs(query(collection(db, "devis"), orderBy("creeLe", "desc")));
     let h = "<h2>Mes devis</h2>";
     if (s.empty) {
       h += "<p>Aucun devis enregistré.</p>";
@@ -779,7 +726,7 @@ async function chargerListe() {
 
 async function ouvrirDevis(id) {
   try {
-    const s = await getDoc(dref("devis", id));
+    const s = await getDoc(doc(db, "devis", id));
     if (s.exists()) {
       devis = Object.assign(nouveauDevis(), s.data());
       devis.id = id;
@@ -798,11 +745,6 @@ function renderParam() {
   const r = reglages;
   $("pgParam").innerHTML =
     "<h2>Paramètres</h2><section>" +
-    '<label>Logo</label>' +
-    (r.logo ? '<img id="apLogo" src="' + esc(r.logo) + '" alt="" style="display:block;width:90px;height:90px;object-fit:contain;background:#fff;border-radius:10px;margin-bottom:8px;">' : '<p class="hint" id="apLogoVide">Aucun logo.</p>') +
-    '<input type="file" accept="image/*" data-logofile="1">' +
-    '<button class="gris" data-retirerlogo="1">Retirer le logo</button>' +
-    '<p class="hint">Choisis une photo dans ta galerie, puis appuie sur « Enregistrer » plus bas.</p>' +
     '<label>Nom de l\'entreprise</label><input data-r="nom" value="' + esc(r.nom) + '">' +
     '<label>Téléphone</label><input data-r="tel" value="' + esc(r.tel) + '">' +
     '<label>Adresse</label><input data-r="adresse" value="' + esc(r.adresse) + '">' +
@@ -824,12 +766,11 @@ async function sauverParam() {
   msg.textContent = "Enregistrement...";
   try {
     const enLigne = navigator.onLine;
-    const p = setDoc(dref("settings", "main"), { entreprise: reglages }, { merge: true });
+    const p = setDoc(doc(db, "settings", "main"), { entreprise: reglages });
     if (enLigne) { await p; } else { p.catch(function () {}); }
     msg.className = "ok";
     msg.textContent = enLigne ? "Enregistré ✔" : "Enregistré sur le téléphone ✔ Envoyé dès que la connexion revient.";
     updateTotals();
-    majMarque();
   } catch (e) {
     msg.className = "err";
     msg.textContent = "Erreur : " + (e.code || e.message);
@@ -853,7 +794,7 @@ async function sauvegarder() {
   msg.className = "";
   msg.textContent = "Préparation de la sauvegarde...";
   try {
-    const s = await getDocs(query(col("devis"), orderBy("creeLe", "desc")));
+    const s = await getDocs(query(collection(db, "devis"), orderBy("creeLe", "desc")));
     const liste = [];
     s.forEach(function (x) { liste.push(Object.assign({ id: x.id }, x.data())); });
     const contenu = {
@@ -880,7 +821,7 @@ async function tableauDevis() {
   msg.className = "";
   msg.textContent = "Préparation du tableau...";
   try {
-    const s = await getDocs(query(col("devis"), orderBy("creeLe", "desc")));
+    const s = await getDocs(query(collection(db, "devis"), orderBy("creeLe", "desc")));
     const entetes = ["Numéro", "Date", "Client", "Téléphone client", "Adresse du chantier", "Support", "Total des matériaux (FCFA)", "Main-d'œuvre (FCFA)", "Remise (FCFA)", "Total global (FCFA)", "Acompte (FCFA)", "Reste à payer (FCFA)", "Durée des travaux", "Remarques"];
     const lignesCsv = [entetes.map(celluleCsv).join(";")];
     let n = 0;
@@ -946,20 +887,6 @@ document.addEventListener("input", function (ev) {
   }
 });
 
-document.addEventListener("change", async function (ev) {
-  const t = ev.target;
-  if (!t.dataset.logofile || !t.files || !t.files[0]) return;
-  const msg = $("msgParam");
-  try {
-    reglages.logo = await lireLogo(t.files[0]);
-    renderParam();
-    $("msgParam").className = "ok";
-    $("msgParam").textContent = "Logo choisi ✔ Appuie sur « Enregistrer » pour le garder.";
-  } catch (e) {
-    if (msg) { msg.className = "err"; msg.textContent = "Cette image ne peut pas être lue. Essaie une autre photo."; }
-  }
-});
-
 document.addEventListener("click", function (ev) {
   const t = ev.target;
   const o = t.closest("[data-open]");
@@ -979,7 +906,6 @@ document.addEventListener("click", function (ev) {
   else if (t.dataset.copierDevis) copierDevis();
   else if (t.dataset.supprimer) supprimerDevis();
   else if (t.dataset.saveparam) sauverParam();
-  else if (t.dataset.retirerlogo) { reglages.logo = ""; renderParam(); $("msgParam").className = "ok"; $("msgParam").textContent = "Logo retiré. Appuie sur « Enregistrer »."; }
   else if (t.dataset.backup) sauvegarder();
   else if (t.dataset.csv) tableauDevis();
   else if (t.dataset.apercu) showPage("apercu");
@@ -1002,16 +928,12 @@ $("btnLogin").onclick = async function () {
 $("btnOut").onclick = function () { signOut(auth); };
 
 async function demarrer() {
-  reglages = Object.assign({}, DEFAUT);
-  devis = nouveauDevis();
-  await migrer();
   try {
-    const s = await getDoc(dref("settings", "main"));
+    const s = await getDoc(doc(db, "settings", "main"));
     if (s.exists() && s.data().entreprise) {
-      reglages = Object.assign({}, DEFAUT, s.data().entreprise);
+      reglages = Object.assign({}, reglages, s.data().entreprise);
     }
   } catch (e) { /* on continue avec les valeurs par défaut */ }
-  majMarque();
   renderDevis();
   showPage("devis");
 }
@@ -1025,7 +947,7 @@ async function afficherClient(jeton) {
       return;
     }
     const x = s.data();
-    const r = Object.assign({ nom: "", tel: "", adresse: "", momo: "", acompte: 50, validite: 15, logo: "" }, x.entreprise || {});
+    const r = Object.assign({ nom: "ALKAO STAFF PRO", tel: "", adresse: "", momo: "", acompte: 50, validite: 15 }, x.entreprise || {});
     $("client").innerHTML =
       '<div class="noprint"><button data-print="1">Télécharger en PDF</button>' +
       '<p class="hint">Dans la fenêtre qui s\'ouvre, choisis « Enregistrer au format PDF ».</p></div>' +
@@ -1041,12 +963,10 @@ if (jeton) {
 } else {
   onAuthStateChanged(auth, function (user) {
     if (user) {
-      uid = user.uid;
       $("login").classList.add("hidden");
       $("app").classList.remove("hidden");
       demarrer();
     } else {
-      uid = null;
       $("app").classList.add("hidden");
       $("login").classList.remove("hidden");
     }
